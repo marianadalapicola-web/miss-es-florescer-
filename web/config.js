@@ -8,8 +8,8 @@ window.MISSOES_CONFIG = {
   supabaseUrl: "https://gkonlvrzbfgacrytryvq.supabase.co", // Supabase > Project Settings > API
   supabaseAnonKey: "sb_publishable_awMg7MdDFS9TCRiqWTp6bw_TeILgziG", // chave "publishable" — pode ficar pública (NUNCA a "service_role")
   clinic: {
-    psychologistName: "Dra. [Nome da Psicóloga]",
-    crp: "CRP [00/00000]",
+    psychologistName: "Dra. Mariana Dalapicola",
+    crp: "CRP 09/67895",
     privacyUrl: "",      // link da política de privacidade (opcional, recomendado)
     downloadUrl: "https://github.com/marianadalapicola-web/miss-es-florescer-/releases/latest/download/missoes-florescer.apk", // link do APK (vai junto no convite)
   },
