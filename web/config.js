@@ -11,6 +11,7 @@ window.MISSOES_CONFIG = {
     psychologistName: "Dra. Mariana Dalapicola",
     crp: "CRP 09/67895",
     privacyUrl: "",      // link da política de privacidade (opcional, recomendado)
+    webUrl: "https://marianadalapicola-web.github.io/miss-es-florescer-/", // versão para iPhone (abrir no Safari)
     downloadUrl: "https://github.com/marianadalapicola-web/miss-es-florescer-/releases/latest/download/missoes-florescer.apk", // link do APK (vai junto no convite)
   },
 };

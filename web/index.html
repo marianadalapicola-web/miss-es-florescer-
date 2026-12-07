@@ -61,6 +61,7 @@ const CLINIC_CONFIG = {
   starsPerPiece: 3,    // estrelas para ganhar uma peça do quebra-cabeça
   privacyUrl: "",      // link da política de privacidade (opcional)
   downloadUrl: "",     // link para baixar o app (vai junto no convite das famílias)
+  webUrl: "",          // link da versão web/iPhone (vai junto no convite)
   ...((window.MISSOES_CONFIG || {}).clinic || {}),
 };
 
@@ -987,8 +988,10 @@ const copyText = async (txt, okMsg) => {
 };
 const InviteBox = ({ p, admin }) => {
   const [confirm, setConfirm] = useState(false);
-  const link = CLINIC_CONFIG.downloadUrl || (IS_NATIVE ? "" : location.origin + location.pathname);
-  const msg = `Olá! Para acompanhar as missões de ${p.name} no app ${CLINIC_CONFIG.appName}, ${link ? `baixe o app em ${link}, ` : "abra o app, "}crie sua conta e use o código ${fmtCode(p.invite)}.`;
+  const web = CLINIC_CONFIG.webUrl || (IS_NATIVE ? "" : location.origin + location.pathname);
+  const apk = CLINIC_CONFIG.downloadUrl;
+  const onde = apk && web ? `\n\nAndroid: baixe e instale ${apk}\niPhone: abra ${web} no Safari e toque em Compartilhar > Adicionar à Tela de Início` : (apk || web) ? `\n\nBaixe o app: ${apk || web}` : "";
+  const msg = `Olá! Para acompanhar as missões de ${p.name} no app ${CLINIC_CONFIG.appName}, instale o app, crie sua conta e use o código ${fmtCode(p.invite)}.${onde}`;
   return (
     <Card className="mt-5 p-4 text-left" style={{ background: "#F4F1FF" }}>
       <div className="flex items-start justify-between gap-2">
