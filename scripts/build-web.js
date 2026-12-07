@@ -29,7 +29,7 @@ fs.copyFileSync("node_modules/react/umd/react.production.min.js", `${OUT}/js/rea
 fs.copyFileSync("node_modules/react-dom/umd/react-dom.production.min.js", `${OUT}/js/react-dom.min.js`);
 fs.copyFileSync("node_modules/lucide-react/dist/umd/lucide-react.min.js", `${OUT}/js/lucide-react.min.js`);
 fs.copyFileSync("node_modules/@supabase/supabase-js/dist/umd/supabase.js", `${OUT}/js/supabase.js`);
-fs.copyFileSync("node_modules/@supabase/supabase-js/dist/umd/591.supabase.js", `${OUT}/js/591.supabase.js`);
+for (const f of fs.readdirSync("node_modules/@supabase/supabase-js/dist/umd")) if (f.endsWith(".js") && f !== "supabase.js") fs.copyFileSync(`node_modules/@supabase/supabase-js/dist/umd/${f}`, `${OUT}/js/${f}`);
 fs.copyFileSync(path.join(ROOT, "web/config.js"), `${OUT}/js/config.js`);
 
 // 4) ícones (gerados uma vez em assets/pwa — ver scripts/make-icons.sh)

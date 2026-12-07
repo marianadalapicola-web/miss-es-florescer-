@@ -5,8 +5,8 @@
 // =====================================================================
 // Com supabaseUrl vazio, o app abre em MODO DEMONSTRAÇÃO (dados fictícios).
 window.MISSOES_CONFIG = {
-  supabaseUrl: "",       // ex.: "https://abcdefghijkl.supabase.co"  (Supabase > Project Settings > API)
-  supabaseAnonKey: "",   // chave "anon" / "publishable" — pode ficar pública (NUNCA a "service_role")
+  supabaseUrl: "https://gkonlvrzbfgacrytryvq.supabase.co", // Supabase > Project Settings > API
+  supabaseAnonKey: "sb_publishable_awMg7MdDFS9TCRiqWTp6bw_TeILgziG", // chave "publishable" — pode ficar pública (NUNCA a "service_role")
   clinic: {
     psychologistName: "Dra. [Nome da Psicóloga]",
     crp: "CRP [00/00000]",

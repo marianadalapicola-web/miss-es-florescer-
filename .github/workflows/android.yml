@@ -39,6 +39,10 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "platforms;android-37" "platform-tools" | tail -n 3
 
+      - name: Conferir o banco de dados (Supabase)
+        continue-on-error: true
+        run: node scripts/check-db.js
+
       - name: Montar o app (HTML, estilos e ícones)
         run: |
           npm ci
