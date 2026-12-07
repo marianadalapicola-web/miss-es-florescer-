@@ -270,3 +270,59 @@ begin
     end;
   end loop;
 end $$;
+
+-- ===== Multi-psicólogas: perfil, pedidos e administradora =====
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists crp text;
+alter table public.profiles add column if not exists wants_psi boolean not null default false;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+
+update public.profiles p set email = u.email from auth.users u where u.id = p.id and p.email is null;
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, name, email, crp, wants_psi)
+  values (
+    new.id,
+    coalesce(nullif(new.raw_user_meta_data->>'name', ''), split_part(new.email, '@', 1)),
+    new.email,
+    nullif(new.raw_user_meta_data->>'crp', ''),
+    coalesce((new.raw_user_meta_data->>'wants_psi')::boolean, false)
+  )
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+grant update (name, photo_path, crp, wants_psi) on public.profiles to authenticated;
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and is_admin);
+$$;
+
+create or replace function public.admin_list_users()
+returns table (id uuid, name text, email text, crp text, role text, wants_psi boolean, is_admin boolean, created_at timestamptz, patients bigint)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.name, p.email, p.crp, p.role, p.wants_psi, p.is_admin, p.created_at,
+         (select count(*) from patients x where x.psi_id = p.id)
+  from profiles p
+  where public.is_admin() and (p.role = 'psi' or p.wants_psi)
+  order by p.created_at desc;
+$$;
+
+create or replace function public.admin_set_psi(target uuid, approve boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update profiles set role = case when approve then 'psi' else 'familia' end, wants_psi = false where id = target;
+end $$;
+
+create or replace function public.patient_psi(p uuid)
+returns table (name text, crp text) language sql stable security definer set search_path = public as $$
+  select pr.name, pr.crp from patients pt join profiles pr on pr.id = pt.psi_id
+  where pt.id = p and public.can_see_patient(p);
+$$;
+
+revoke execute on function public.admin_list_users(), public.admin_set_psi(uuid, boolean), public.patient_psi(uuid) from public, anon;
+grant execute on function public.admin_list_users(), public.admin_set_psi(uuid, boolean), public.patient_psi(uuid) to authenticated;
+update public.profiles set is_admin = true where email = 'marianadalapicola@gmail.com';

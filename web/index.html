@@ -250,12 +250,12 @@ const EditableAvatar = ({ p, size, update, toast, label = "Trocar foto de perfil
 const PsychPhoto = ({ photo, size = 56 }) => photo
   ? <img src={photo} alt={`Foto de ${CLINIC_CONFIG.psychologistName}`} className="block rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
   : <span className="grid place-items-center rounded-full shrink-0 bg-[#D9D0FC]" style={{ width: size, height: size }}><Icon name="User" size={size * 0.5} color={C.violet} /></span>;
-const EditablePsychPhoto = ({ photo, setPhoto, size, toast }) => {
+const EditablePsychPhoto = ({ photo, setPhoto, size, toast, name = CLINIC_CONFIG.psychologistName }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button onClick={() => setOpen(true)} aria-label="Trocar minha foto de perfil" title="Trocar minha foto de perfil" className="relative shrink-0 rounded-full group"><PsychPhoto photo={photo} size={size} /><CameraBadge size={size} /></button>
-      <PhotoModal name={CLINIC_CONFIG.psychologistName} preview={<PsychPhoto photo={photo} size={168} />} hasPhoto={!!photo} onSet={setPhoto} open={open} onClose={() => setOpen(false)} toast={toast} />
+      <PhotoModal name={name} preview={<PsychPhoto photo={photo} size={168} />} hasPhoto={!!photo} onSet={setPhoto} open={open} onClose={() => setOpen(false)} toast={toast} />
     </>
   );
 };
@@ -660,7 +660,7 @@ const Thread = ({ p, me, update, toast }) => {
         {p.msgs.map((m, i) => (
           <div key={i} className={`flex ${m.from === me ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[85%] rounded-[22px] px-4 py-3 text-[14px] ${m.from === "psi" ? "bg-violet text-white" : "bg-pink"}`}>
-              <p className={`text-[11px] ${m.from === "psi" ? "text-white/75" : "text-ink/60"}`}>{m.from === "psi" ? CLINIC_CONFIG.psychologistName : `Família de ${p.name}`} · {ddmm(fromKey(m.date))}</p>
+              <p className={`text-[11px] ${m.from === "psi" ? "text-white/75" : "text-ink/60"}`}>{m.from === "psi" ? (p.psiName || CLINIC_CONFIG.psychologistName) : `Família de ${p.name}`} · {ddmm(fromKey(m.date))}</p>
               <p className="mt-0.5">{m.text}</p>
             </div>
           </div>))}
@@ -803,14 +803,16 @@ const MissionForm = ({ onAdd }) => {
   );
 };
 
-const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiPhoto, admin }) => {
+const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiPhoto, admin, me = { name: CLINIC_CONFIG.psychologistName, crp: CLINIC_CONFIG.crp } }) => {
   const p = patients.find(x => x.id === selId) || patients[0];
   const [adding, setAdding] = useState(false);
   const [rm, setRm] = useState(null);
   const [newPat, setNewPat] = useState(false);
+  const [editMe, setEditMe] = useState(false);
   const createPatient = async d => { const n = await admin.createPatient(d); if (n) { setNewPat(false); setSelId(n.id); } };
   const head = (
-    <div className="flex items-center gap-4"><EditablePsychPhoto photo={psiPhoto} setPhoto={setPsiPhoto} size={64} toast={toast} /><div><p className="text-[13px] text-ink/60">{CLINIC_CONFIG.psychologistName} · {CLINIC_CONFIG.crp}</p><h1 className="text-[28px] font-normal">Meus pacientes</h1></div></div>);
+    <div className="flex items-center gap-4"><EditablePsychPhoto photo={psiPhoto} setPhoto={setPsiPhoto} size={64} toast={toast} name={me.name} /><div><p className="text-[13px] text-ink/60 flex items-center gap-2 flex-wrap">{me.name}{me.crp ? ` · ${me.crp}` : ""}{admin && admin.updateProfile && <button onClick={() => setEditMe(true)} className="inline-flex items-center gap-1 underline min-h-[32px]"><Icon name="Pencil" size={13} /> editar</button>}</p><h1 className="text-[28px] font-normal">Meus pacientes</h1></div></div>);
+  const editMeModal = admin && admin.updateProfile && <Modal open={editMe} onClose={() => setEditMe(false)} title="Meu perfil"><ProfileForm me={me} onSave={async d => { if (await admin.updateProfile(d)) setEditMe(false); }} /></Modal>;
   const newPatModal = admin && admin.createPatient && <Modal open={newPat} onClose={() => setNewPat(false)} title="Novo paciente"><NewPatientForm onCreate={createPatient} /></Modal>;
   if (!p) return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
@@ -822,6 +824,7 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
         {admin && admin.createPatient && <Btn variant="lime" className="mt-6" onClick={() => setNewPat(true)}><Icon name="UserPlus" size={18} /> Cadastrar paciente</Btn>}
       </Card>
       {newPatModal}
+      {editMeModal}
     </div>);
   const days14 = Array.from({ length: 14 }, (_, i) => addDays(TODAY, i - 13));
   const s7 = rangeStats(p, 7), s14 = rangeStats(p, 14), prev = rangeStats(p, 7, 7);
@@ -931,6 +934,7 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
 
       <Modal open={adding} onClose={() => setAdding(false)} title={`Nova missão para ${p.name}`}><MissionForm onAdd={add} /></Modal>
       {newPatModal}
+      {editMeModal}
     </div>
   );
 };
@@ -1011,6 +1015,79 @@ const InviteBox = ({ p, admin }) => {
   );
 };
 
+const ProfileForm = ({ me, onSave }) => {
+  const [f, setF] = useState({ name: me.name || "", crp: me.crp || "" });
+  const [busy, setBusy] = useState(false);
+  const submit = async e => { e.preventDefault(); if (!f.name.trim()) return; setBusy(true); await onSave({ name: f.name.trim(), crp: f.crp.trim() }); setBusy(false); };
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Nome que as famílias veem *</span><input className={inputCls} value={f.name} placeholder="Dra. Nome Sobrenome" onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">CRP</span><input className={inputCls} value={f.crp} placeholder="CRP 00/00000" onChange={e => setF(s => ({ ...s, crp: e.target.value }))} /></label>
+      <Btn variant="lime" type="submit" className="w-full" disabled={busy || !f.name.trim()}>{busy ? "Salvando…" : "Salvar"}</Btn>
+    </form>
+  );
+};
+
+// área da administradora (dona do app): aprova psicólogas e acompanha o uso
+const AdminView = ({ admin, selfId }) => {
+  const [rows, setRows] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [confirmOff, setConfirmOff] = useState(null);
+  const load = async () => setRows(await admin.listUsers());
+  useEffect(() => { load(); }, []);
+  const act = async (r, ok) => { setBusy(r.id); setConfirmOff(null); await admin.setPsi(r.id, ok, r.name); await load(); setBusy(""); };
+  const pend = (rows || []).filter(r => r.role !== "psi" && r.wants_psi);
+  const active = (rows || []).filter(r => r.role === "psi");
+  const totalPatients = active.reduce((a, r) => a + Number(r.patients || 0), 0);
+  const Row = ({ r, children }) => (
+    <div className="flex items-center gap-3 py-3 border-b border-ink/10 last:border-0 flex-wrap">
+      <span className="w-11 h-11 rounded-2xl grid place-items-center shrink-0" style={{ background: r.role === "psi" ? C.baby : C.lemon }}><Icon name="Stethoscope" size={20} color={C.ink} /></span>
+      <div className="flex-1 min-w-[180px]"><p className="font-medium leading-tight">{r.name || "(sem nome)"}{r.is_admin ? " · você" : ""}</p><p className="text-[12px] text-ink/60 break-all">{r.email}{r.crp ? ` · ${r.crp}` : ""}{r.role === "psi" ? ` · ${r.patients} paciente${Number(r.patients) === 1 ? "" : "s"}` : ` · pedido em ${ddmm(new Date(r.created_at))}`}</p></div>
+      <div className="flex gap-2">{children}</div>
+    </div>
+  );
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div><p className="text-[13px] text-ink/60">Administração do {CLINIC_CONFIG.appName}</p><h1 className="text-[28px] font-normal">Psicólogas e clínicas</h1></div>
+        <Btn variant="outline" onClick={() => { setRows(null); load(); }}><Icon name="RefreshCw" size={16} /> Atualizar</Btn>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mt-6">
+        <Stat label="Psicólogas ativas" value={rows ? active.length : "…"} bg={C.baby} />
+        <Stat label="Pacientes no total" value={rows ? totalPatients : "…"} bg={C.lime} />
+        <Stat label="Pedidos aguardando" value={rows ? pend.length : "…"} bg={pend.length ? C.lemon : C.stone} />
+      </div>
+      <div className="grid lg:grid-cols-2 gap-6 mt-6">
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Pedidos de acesso</h2>
+          <p className="text-[14px] text-ink/60">Quando alguém cria a conta escolhendo “Sou psicóloga”, o pedido aparece aqui. Confira o CRP antes de aprovar.</p>
+          <div className="mt-3">
+            {!rows && <p className="text-sm text-ink/60">Carregando…</p>}
+            {rows && pend.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhum pedido no momento.</p>}
+            {pend.map(r => <Row key={r.id} r={r}>
+              <Btn variant="lime" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, true)}><Icon name="UserCheck" size={16} /> Aprovar</Btn>
+              <Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, false)}>Recusar</Btn>
+            </Row>)}
+          </div>
+        </Card>
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Psicólogas ativas</h2>
+          <p className="text-[14px] text-ink/60">Cada uma vê só os próprios pacientes. Desativar tira o acesso ao painel, sem apagar dados.</p>
+          <div className="mt-3">
+            {rows && active.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhuma psicóloga ativa.</p>}
+            {active.map(r => <Row key={r.id} r={r}>
+              {r.id === selfId ? <span className="text-[12px] text-ink/50">sua conta</span>
+                : confirmOff === r.id
+                  ? <><Btn variant="violet" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, false)}>Sim, desativar</Btn><button className="text-[13px] underline min-h-[40px] px-1" onClick={() => setConfirmOff(null)}>cancelar</button></>
+                  : <Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" onClick={() => setConfirmOff(r.id)}><Icon name="UserX" size={16} /> Desativar</Btn>}
+            </Row>)}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
 // =====================================================================
 // CASCA DO APP (cabeçalho, perfis e visões) — usada no modo demonstração e no online
 // =====================================================================
@@ -1019,8 +1096,9 @@ const ROLES = [
   { id: "crianca", label: "Criança", icon: "Gamepad2" },
   { id: "pais", label: "Pais", icon: "Users" },
   { id: "psi", label: "Psicóloga", icon: "ClipboardList" },
+  { id: "admin", label: "Admin", icon: "ShieldCheck" },
 ];
-const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "pais", "psi"], footer, headerRight, admin }) => {
+const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "pais", "psi"], footer, headerRight, admin, me, adminView }) => {
   const avail = ROLES.filter(r => roles.includes(r.id));
   const [role, setRole] = useState(() => { const h = location.hash.slice(1); return avail.some(r => r.id === h) ? h : avail[0].id; });
   const [pid, setPid] = useState(patients[0] && patients[0].id);
@@ -1058,7 +1136,8 @@ const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "p
 
       {role === "crianca" && p && <ChildView key={p.id} p={p} update={update} toast={toast} celebrate={celebrate} />}
       {role === "pais" && p && <ParentView key={p.id} p={p} update={update} toast={toast} />}
-      {role === "psi" && <PsychView patients={patients} update={update} toast={toast} selId={pid} setSelId={setPid} psiPhoto={psiPhoto} setPsiPhoto={setPsiPhoto} admin={admin} />}
+      {role === "psi" && <PsychView patients={patients} update={update} toast={toast} selId={pid} setSelId={setPid} psiPhoto={psiPhoto} setPsiPhoto={setPsiPhoto} admin={admin} me={me} />}
+      {role === "admin" && adminView}
 
       <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-[12px] text-ink/60 flex flex-wrap gap-3 items-center justify-between">{footer}</footer>
       <Confetti burstId={burst} />
@@ -1140,6 +1219,8 @@ async function loadAll(userId) {
   md.forEach(m => { if (byP[m.patient_id]) byP[m.patient_id].moods[m.day] = m.mood; });
   msg.forEach(m => byP[m.patient_id] && byP[m.patient_id].msgs.push({ id: m.id, from: m.sender, date: dk(new Date(m.created_at)), text: m.body }));
   fl.forEach(f => { if (byP[f.patient_id]) byP[f.patient_id].families++; });
+  if (prof.role === "psi") pats.forEach(x => { byP[x.id].psiName = prof.name; byP[x.id].psiCrp = prof.crp; });
+  else await Promise.all(pats.map(async x => { const r = await sb.rpc("patient_psi", { p: x.id }); const d = r.data && r.data[0]; if (d) { byP[x.id].psiName = d.name; byP[x.id].psiCrp = d.crp; } }));
   before.forEach(b => { if (byP[b.patient_id]) byP[b.patient_id].starsBefore = Number(b.stars) || 0; });
   return { profile: { ...prof, photo: urls[prof.photo_path] || null }, patients: pats.map(x => byP[x.id]) };
 }
@@ -1209,7 +1290,7 @@ const AuthLayout = ({ mood = "calmo", title, children }) => (
 
 const AuthScreen = ({ recovery, onRecovered }) => {
   const [mode, setMode] = useState(recovery ? "recovery" : "login");
-  const [f, setF] = useState({ name: "", email: "", pass: "", code: "", agree: false });
+  const [f, setF] = useState({ name: "", email: "", pass: "", code: "", agree: false, kind: "familia", crp: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
@@ -1224,7 +1305,9 @@ const AuthScreen = ({ recovery, onRecovered }) => {
       if (mode === "signup") {
         if (f.pass.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
         if (!f.agree) throw new Error("Para criar a conta, é preciso aceitar o uso dos dados.");
-        const { data, error } = await sb.auth.signUp({ email, password: f.pass, options: { data: { name: f.name.trim() }, emailRedirectTo: redirect } });
+        if (f.kind === "psi" && !f.crp.trim()) throw new Error("Informe o seu CRP.");
+        const meta = f.kind === "psi" ? { name: f.name.trim(), crp: f.crp.trim(), wants_psi: true } : { name: f.name.trim() };
+        const { data, error } = await sb.auth.signUp({ email, password: f.pass, options: { data: meta, emailRedirectTo: redirect } });
         if (error) throw error;
         if (!data.session) { setMode("verify"); setInfo("Conta criada! Enviamos um código para o seu e-mail. Digite abaixo para confirmar."); }
       }
@@ -1254,14 +1337,18 @@ const AuthScreen = ({ recovery, onRecovered }) => {
   return (
     <AuthLayout title={title} mood={mode === "signup" ? "acolhedor" : needsCode ? "curioso" : "calmo"}>
       <form onSubmit={submit} className="space-y-3 mt-6">
-        {mode === "signup" && <Field label="Seu nome" autoComplete="name" value={f.name} onChange={set("name")} required />}
+        {mode === "signup" && <div><span className="block text-[13px] text-ink/70 mb-1.5">Quem é você?</span><div className="grid grid-cols-2 gap-2">
+          <Chip on={f.kind === "familia"} onClick={() => setF(s => ({ ...s, kind: "familia" }))}>Família</Chip>
+          <Chip on={f.kind === "psi"} onClick={() => setF(s => ({ ...s, kind: "psi" }))}>Psicóloga</Chip></div></div>}
+        {mode === "signup" && <Field label={f.kind === "psi" ? "Seu nome (como as famílias vão ver)" : "Seu nome"} autoComplete="name" value={f.name} onChange={set("name")} placeholder={f.kind === "psi" ? "Dra. Nome Sobrenome" : ""} required />}
+        {mode === "signup" && f.kind === "psi" && <Field label="CRP" value={f.crp} onChange={set("crp")} placeholder="CRP 00/00000" required />}
         {mode !== "recovery" && <Field label="E-mail" type="email" autoComplete="email" value={f.email} onChange={set("email")} required readOnly={needsCode} />}
         {needsCode && <Field label="Código que chegou no e-mail" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={f.code} onChange={set("code")} required />}
         {(mode === "login" || mode === "signup" || mode === "reset" || mode === "recovery") && <Field label={mode === "login" ? "Senha" : mode === "signup" ? "Senha (mín. 8 caracteres)" : "Nova senha (mín. 8 caracteres)"} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={set("pass")} required />}
         {mode === "signup" && (
           <label className="flex gap-3 items-start text-[13px] text-ink/80 pt-1 cursor-pointer">
             <input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-0.5 w-5 h-5 accent-[#7B5CF5] shrink-0" />
-            <span>Sou responsável pela criança e autorizo o uso dos dados registrados no app para o acompanhamento terapêutico{CLINIC_CONFIG.privacyUrl ? <>, conforme a <a href={CLINIC_CONFIG.privacyUrl} target="_blank" rel="noopener" className="underline">Política de Privacidade</a></> : ""}.</span>
+            <span>{f.kind === "psi" ? "Sou psicóloga com registro ativo no CRP e concordo com os termos de uso do app" : "Sou responsável pela criança e autorizo o uso dos dados registrados no app para o acompanhamento terapêutico"}{CLINIC_CONFIG.privacyUrl ? <>, conforme a <a href={CLINIC_CONFIG.privacyUrl} target="_blank" rel="noopener" className="underline">Política de Privacidade</a></> : ""}.</span>
           </label>)}
         {err && <p role="alert" className="text-[14px] bg-pink rounded-2xl px-4 py-3">{err}</p>}
         {info && <p role="status" className="text-[14px] bg-lime rounded-2xl px-4 py-3">{info}</p>}
@@ -1294,6 +1381,19 @@ const JoinForm = ({ onJoined, compact }) => {
         <input className={`${inputCls} text-center text-[22px] tracking-[.12em] uppercase`} placeholder="XXXXX-XXXXX" autoCapitalize="characters" autoComplete="off" value={code} maxLength={14} onChange={e => setCode(e.target.value.toUpperCase())} required /></label>
       {err && <p role="alert" className="text-[14px] bg-pink rounded-2xl px-4 py-3">{err}</p>}
       <Btn type="submit" className="w-full" disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy ? "Conferindo…" : "Conectar"}</Btn>
+    </form>
+  );
+};
+
+const PsiRequest = ({ onRequest }) => {
+  const [open, setOpen] = useState(false);
+  const [crp, setCrp] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open) return <p className="text-center text-[13px] text-ink/60 mt-5">É psicóloga? <button className="underline font-medium text-ink min-h-[36px]" onClick={() => setOpen(true)}>Pedir acesso ao painel</button></p>;
+  return (
+    <form className="mt-5 space-y-3 fade-in" onSubmit={async e => { e.preventDefault(); if (!crp.trim()) return; setBusy(true); await onRequest(crp.trim()); setBusy(false); }}>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Seu CRP</span><input className={inputCls} placeholder="CRP 00/00000" value={crp} onChange={e => setCrp(e.target.value)} /></label>
+      <Btn variant="lime" type="submit" className="w-full" disabled={busy || !crp.trim()}>Enviar pedido</Btn>
     </form>
   );
 };
@@ -1351,6 +1451,17 @@ const OnlineApp = () => {
 
   const { profile, patients } = state;
   const isPsi = profile.role === "psi";
+  const isAdmin = !!profile.is_admin;
+  const me = { name: profile.name || "", crp: profile.crp || "" };
+  const requestPsi = async crp => {
+    const { error } = await sb.from("profiles").update({ wants_psi: true, crp }).eq("id", profile.id);
+    if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return; }
+    load();
+  };
+  const adminTools = isAdmin ? {
+    listUsers: async () => { const { data, error } = await sb.rpc("admin_list_users"); if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return []; } return data || []; },
+    setPsi: async (id, ok, name) => { const { error } = await sb.rpc("admin_set_psi", { target: id, approve: ok }); if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return; } bus.toast(ok ? `${name || "Psicóloga"} liberada!` : "Feito.", ok ? "UserCheck" : "Check", C.lime); },
+  } : null;
   const commit = patientsNext => { ref.current = { ...ref.current, patients: patientsNext }; setState(ref.current); };
   const update = (id, fn) => {
     const o = ref.current.patients.find(x => x.id === id); if (!o) return;
@@ -1370,6 +1481,12 @@ const OnlineApp = () => {
   };
   const admin = isPsi ? {
     invite: true,
+    updateProfile: async d => {
+      const { error } = await sb.from("profiles").update({ name: d.name, crp: d.crp }).eq("id", profile.id);
+      if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return false; }
+      ref.current = { ...ref.current, profile: { ...ref.current.profile, ...d }, patients: ref.current.patients.map(x => ({ ...x, psiName: d.name, psiCrp: d.crp })) }; setState(ref.current);
+      bus.toast("Perfil atualizado!", "Check", C.lime); return true;
+    },
     createPatient: async d => {
       const { data, error } = await sb.from("patients").insert({ name: d.name, age: d.age, guardian: d.guardian, look: d.look }).select().single();
       if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return null; }
@@ -1383,18 +1500,25 @@ const OnlineApp = () => {
     },
   } : null;
 
-  if (!isPsi && patients.length === 0) return (
+  const adminView = isAdmin ? <AdminView admin={adminTools} selfId={profile.id} /> : null;
+  if (!isPsi && !isAdmin && patients.length === 0 && profile.wants_psi) return (
+    <AuthLayout title="Cadastro em análise" mood="calmo">
+      <p className="text-center text-ink/70 mt-3">Olá, {profile.name}! Recebemos o seu pedido de acesso como psicóloga{profile.crp ? ` (${profile.crp})` : ""}. Assim que for aprovado, o seu painel aparece aqui.</p>
+      <Btn className="w-full mt-6" onClick={load}><Icon name="RefreshCw" size={16} /> Verificar de novo</Btn>
+      <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
+    </AuthLayout>);
+  if (!isPsi && !isAdmin && patients.length === 0) return (
     <AuthLayout title="Quase lá!" mood="curioso">
       <p className="text-center text-ink/70 mt-2">Olá, {profile.name}! Digite o código que a psicóloga enviou para conectar a criança.</p>
       <JoinForm onJoined={load} />
-      <p className="text-center text-[12px] text-ink/50 mt-5">É a psicóloga? Siga o passo 5 do guia de instalação para liberar o seu acesso.</p>
+      <PsiRequest onRequest={requestPsi} />
       <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
     </AuthLayout>);
 
   return (
     <>
-      <Shell patients={patients} update={update} psiPhoto={profile.photo} setPsiPhoto={setPsiPhoto} admin={admin}
-        roles={isPsi ? ["psi"] : ["crianca", "pais"]}
+      <Shell patients={patients} update={update} psiPhoto={profile.photo} setPsiPhoto={setPsiPhoto} admin={admin} me={me} adminView={adminView}
+        roles={[...(isPsi ? ["psi"] : patients.length ? ["crianca", "pais"] : []), ...(isAdmin ? ["admin"] : [])]}
         headerRight={dark => <button onClick={() => sb.auth.signOut()} aria-label="Sair" title="Sair" className={`w-11 h-11 rounded-full grid place-items-center ${dark ? "hover:bg-white/15" : "hover:bg-white"}`}><Icon name="LogOut" size={20} /></button>}
         footer={<><span>Conectado como {session.user.email}. Os dados são salvos com segurança e sincronizados entre os aparelhos.</span>
           <span className="flex gap-4">{!isPsi && <button onClick={() => setJoinOpen(true)} className="underline min-h-[44px]">Conectar outra criança</button>}<button onClick={() => sb.auth.signOut()} className="underline min-h-[44px]">Sair</button></span></>} />

@@ -1,6 +1,6 @@
 # Missões Florescer
 
-Aplicativo Android para a psicóloga infantojuvenil acompanhar as **tarefas de casa da terapia**:
+Aplicativo Android para as psicólogas infantojuvenil acompanhar as **tarefas de casa da terapia**:
 
 - **Criança**: cumpre missões, ganha estrelas, sobe de nível e monta um quebra-cabeça com a Pipoca.
 - **Pais**: acompanham a semana, confirmam as missões, recebem dicas e trocam recados.
@@ -23,7 +23,7 @@ Siga o [GUIA.md](GUIA.md): criar o Supabase, colar o `supabase/schema.sql`, pree
 | Pasta | O que é |
 |---|---|
 | `web/index.html` | O app inteiro (React + Tailwind), em um arquivo |
-| `web/config.js` | **Única configuração**: Supabase, nome e CRP da psicóloga |
+| `web/config.js` | **Única configuração**: Supabase (nome/CRP de cada psicóloga ficam no perfil dela) |
 | `supabase/schema.sql` | Tabelas, regras de segurança e fotos |
 | `android/` | Projeto Android (Capacitor) |
 | `assets/` | Ícone e tela de abertura (Pipoca) |

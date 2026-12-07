@@ -58,16 +58,13 @@ O app não usa links de site: a pessoa digita um **código** que chega no e-mail
 
 Atualizações: basta baixar e instalar o APK novo por cima (os dados ficam no Supabase).
 
-## 6. Liberar a conta da psicóloga
+## 6. Psicólogas e administradora
 
-1. Abra o app, **Criar conta** com o seu e-mail (confirme o código, se pedir).
-   O app vai pedir um código de família — ignore.
-2. No Supabase → **SQL Editor** → **New query**, troque o e-mail e **Run**:
-   ```sql
-   update public.profiles set role = 'psi'
-   where id = (select id from auth.users where email = 'SEU-EMAIL@exemplo.com');
-   ```
-3. No app: **Sair** (ícone no topo) e entrar de novo. Pronto: painel da psicóloga.
+- A administradora é a conta do e-mail definido no final do `supabase/schema.sql` (linha `update public.profiles set is_admin = true ...`). Troque o e-mail antes de rodar.
+- Outra psicóloga baixa o app, toca em **Criar conta → Psicóloga**, informa nome e CRP e aguarda.
+- Você abre a aba **Admin**, confere o pedido e toca em **Aprovar**. Ela passa a ter o painel dela, com os próprios pacientes (ninguém vê os pacientes das outras).
+- Nome e CRP de cada psicóloga são editados no próprio painel (botão **editar**) e aparecem para as famílias dela.
+- Quem já tem conta de família pode usar **Pedir acesso ao painel** na tela do código.
 
 ## 7. Pacientes e famílias
 
