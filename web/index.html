@@ -1031,19 +1031,40 @@ const ProfileForm = ({ me, onSave }) => {
 // área da administradora (dona do app): aprova psicólogas e acompanha o uso
 const AdminView = ({ admin, selfId }) => {
   const [rows, setRows] = useState(null);
+  const [clinics, setClinics] = useState([]);
   const [busy, setBusy] = useState("");
   const [confirmOff, setConfirmOff] = useState(null);
-  const load = async () => setRows(await admin.listUsers());
+  const [xfer, setXfer] = useState(null);
+  const [xferTo, setXferTo] = useState("");
+  const [newClinic, setNewClinic] = useState("");
+  const [renaming, setRenaming] = useState(null);
+  const load = async () => { const [u, c] = await Promise.all([admin.listUsers(), admin.listClinics()]); setRows(u); setClinics(c); };
   useEffect(() => { load(); }, []);
-  const act = async (r, ok) => { setBusy(r.id); setConfirmOff(null); await admin.setPsi(r.id, ok, r.name); await load(); setBusy(""); };
+  const run = async (id, fn) => { setBusy(id); await fn(); await load(); setBusy(""); };
+  const act = (r, ok) => { setConfirmOff(null); return run(r.id, () => admin.setPsi(r.id, ok, r.name)); };
   const pend = (rows || []).filter(r => r.role !== "psi" && r.wants_psi);
   const active = (rows || []).filter(r => r.role === "psi");
   const totalPatients = active.reduce((a, r) => a + Number(r.patients || 0), 0);
+  const suspendedN = active.filter(r => r.suspended).length;
+  const groups = [...clinics.map(c => ({ id: c.id, name: c.name, list: active.filter(r => r.clinic_id === c.id) })), { id: null, name: "Sem clínica", list: active.filter(r => !r.clinic_id) }].filter(g => g.id || g.list.length);
+  const cls = "min-h-[40px] rounded-xl border-[1.5px] border-violet bg-white px-3 text-[14px]";
+  const small = "!min-h-[40px] !px-4 text-[14px]";
   const Row = ({ r, children }) => (
-    <div className="flex items-center gap-3 py-3 border-b border-ink/10 last:border-0 flex-wrap">
-      <span className="w-11 h-11 rounded-2xl grid place-items-center shrink-0" style={{ background: r.role === "psi" ? C.baby : C.lemon }}><Icon name="Stethoscope" size={20} color={C.ink} /></span>
-      <div className="flex-1 min-w-[180px]"><p className="font-medium leading-tight">{r.name || "(sem nome)"}{r.is_admin ? " · você" : ""}</p><p className="text-[12px] text-ink/60 break-all">{r.email}{r.crp ? ` · ${r.crp}` : ""}{r.role === "psi" ? ` · ${r.patients} paciente${Number(r.patients) === 1 ? "" : "s"}` : ` · pedido em ${ddmm(new Date(r.created_at))}`}</p></div>
-      <div className="flex gap-2">{children}</div>
+    <div className={`py-3 border-b border-ink/10 last:border-0 ${r.suspended ? "opacity-70" : ""}`}>
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="w-11 h-11 rounded-2xl grid place-items-center shrink-0" style={{ background: r.suspended ? C.stone : r.role === "psi" ? C.baby : C.lemon }}><Icon name="Stethoscope" size={20} color={C.ink} /></span>
+        <div className="flex-1 min-w-[180px]"><p className="font-medium leading-tight">{r.name || "(sem nome)"}{r.is_admin ? " · você" : ""}{r.suspended ? " · suspensa" : ""}</p><p className="text-[12px] text-ink/60 break-all">{r.email}{r.crp ? ` · ${r.crp}` : ""}{r.role === "psi" ? ` · ${r.patients} paciente${Number(r.patients) === 1 ? "" : "s"}` : ` · pedido em ${ddmm(new Date(r.created_at))}`}</p></div>
+        <div className="flex gap-2 flex-wrap">{children}</div>
+      </div>
+      {xfer === r.id && <div className="mt-3 rounded-2xl p-3 flex items-center gap-2 flex-wrap" style={{ background: C.soft }}>
+        <span className="text-[13px]">Passar os {r.patients} paciente(s) para</span>
+        <select className={cls} value={xferTo} onChange={e => setXferTo(e.target.value)}>
+          <option value="">escolha…</option>
+          {active.filter(o => o.id !== r.id && !o.suspended).map(o => <option key={o.id} value={o.id}>{o.name}{o.clinic_name ? ` (${o.clinic_name})` : ""}</option>)}
+        </select>
+        <Btn variant="lime" className={small} disabled={!xferTo || busy === r.id} onClick={() => run(r.id, async () => { await admin.transfer(r.id, xferTo); setXfer(null); setXferTo(""); })}>Transferir</Btn>
+        <button className="text-[13px] underline min-h-[40px] px-1" onClick={() => setXfer(null)}>cancelar</button>
+      </div>}
     </div>
   );
   return (
@@ -1052,36 +1073,67 @@ const AdminView = ({ admin, selfId }) => {
         <div><p className="text-[13px] text-ink/60">Administração do {CLINIC_CONFIG.appName}</p><h1 className="text-[28px] font-normal">Psicólogas e clínicas</h1></div>
         <Btn variant="outline" onClick={() => { setRows(null); load(); }}><Icon name="RefreshCw" size={16} /> Atualizar</Btn>
       </div>
-      <div className="grid grid-cols-3 gap-3 mt-6">
-        <Stat label="Psicólogas ativas" value={rows ? active.length : "…"} bg={C.baby} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+        <Stat label="Psicólogas ativas" value={rows ? active.length - suspendedN : "…"} bg={C.baby} />
         <Stat label="Pacientes no total" value={rows ? totalPatients : "…"} bg={C.lime} />
+        <Stat label="Clínicas" value={rows ? clinics.length : "…"} bg={C.pink} />
         <Stat label="Pedidos aguardando" value={rows ? pend.length : "…"} bg={pend.length ? C.lemon : C.stone} />
       </div>
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
-        <Card className="bg-white p-5 sm:p-6">
-          <h2 className="text-[24px] font-normal">Pedidos de acesso</h2>
-          <p className="text-[14px] text-ink/60">Quando alguém cria a conta escolhendo “Sou psicóloga”, o pedido aparece aqui. Confira o CRP antes de aprovar.</p>
-          <div className="mt-3">
-            {!rows && <p className="text-sm text-ink/60">Carregando…</p>}
-            {rows && pend.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhum pedido no momento.</p>}
-            {pend.map(r => <Row key={r.id} r={r}>
-              <Btn variant="lime" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, true)}><Icon name="UserCheck" size={16} /> Aprovar</Btn>
-              <Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, false)}>Recusar</Btn>
-            </Row>)}
-          </div>
-        </Card>
+        <div className="grid gap-6 content-start">
+          <Card className="bg-white p-5 sm:p-6">
+            <h2 className="text-[24px] font-normal">Pedidos de acesso</h2>
+            <p className="text-[14px] text-ink/60">Quando alguém cria a conta escolhendo “Psicóloga”, o pedido aparece aqui. Confira o CRP antes de aprovar.</p>
+            <div className="mt-3">
+              {!rows && <p className="text-sm text-ink/60">Carregando…</p>}
+              {rows && pend.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhum pedido no momento.</p>}
+              {pend.map(r => <Row key={r.id} r={r}>
+                <Btn variant="lime" className={small} disabled={busy === r.id} onClick={() => act(r, true)}><Icon name="UserCheck" size={16} /> Aprovar</Btn>
+                <Btn variant="outline" className={small} disabled={busy === r.id} onClick={() => act(r, false)}>Recusar</Btn>
+              </Row>)}
+            </div>
+          </Card>
+          <Card className="bg-white p-5 sm:p-6">
+            <h2 className="text-[24px] font-normal">Clínicas</h2>
+            <p className="text-[14px] text-ink/60">Crie uma clínica e coloque as psicólogas nela. Serve para organizar e cobrar por clínica.</p>
+            <form className="mt-3 flex gap-2" onSubmit={e => { e.preventDefault(); const n = newClinic.trim(); if (!n) return; run("clinic", async () => { await admin.saveClinic(null, n); setNewClinic(""); }); }}>
+              <input className={`${cls} flex-1 min-w-0`} placeholder="Nome da clínica" value={newClinic} onChange={e => setNewClinic(e.target.value)} />
+              <Btn type="submit" className={small} disabled={busy === "clinic" || !newClinic.trim()}><Icon name="Plus" size={16} /> Criar</Btn>
+            </form>
+            <div className="mt-2">
+              {rows && clinics.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhuma clínica ainda.</p>}
+              {clinics.map(c => <div key={c.id} className="flex items-center gap-2 py-2 border-b border-ink/10 last:border-0 flex-wrap">
+                {renaming && renaming.id === c.id
+                  ? <><input className={`${cls} flex-1 min-w-0`} value={renaming.name} onChange={e => setRenaming({ id: c.id, name: e.target.value })} />
+                    <Btn variant="lime" className={small} onClick={() => run(c.id, async () => { await admin.saveClinic(c.id, renaming.name); setRenaming(null); })}>Salvar</Btn></>
+                  : <><p className="flex-1 min-w-[120px] font-medium">{c.name}<span className="text-[12px] text-ink/60 font-normal"> · {active.filter(r => r.clinic_id === c.id).length} psicóloga(s)</span></p>
+                    <button className="text-[13px] underline min-h-[40px] px-2" onClick={() => setRenaming({ id: c.id, name: c.name })}>renomear</button>
+                    <button className="text-[13px] underline min-h-[40px] px-2" onClick={() => { if (window.confirm(`Excluir a clínica "${c.name}"? As psicólogas ficam sem clínica; nada mais é apagado.`)) run(c.id, () => admin.deleteClinic(c.id)); }}>excluir</button></>}
+              </div>)}
+            </div>
+          </Card>
+        </div>
         <Card className="bg-white p-5 sm:p-6">
           <h2 className="text-[24px] font-normal">Psicólogas ativas</h2>
-          <p className="text-[14px] text-ink/60">Cada uma vê só os próprios pacientes. Desativar tira o acesso ao painel, sem apagar dados.</p>
-          <div className="mt-3">
-            {rows && active.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhuma psicóloga ativa.</p>}
-            {active.map(r => <Row key={r.id} r={r}>
-              {r.id === selfId ? <span className="text-[12px] text-ink/50">sua conta</span>
-                : confirmOff === r.id
-                  ? <><Btn variant="violet" className="!min-h-[40px] !px-4 text-[14px]" disabled={busy === r.id} onClick={() => act(r, false)}>Sim, desativar</Btn><button className="text-[13px] underline min-h-[40px] px-1" onClick={() => setConfirmOff(null)}>cancelar</button></>
-                  : <Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" onClick={() => setConfirmOff(r.id)}><Icon name="UserX" size={16} /> Desativar</Btn>}
+          <p className="text-[14px] text-ink/60">Cada uma vê só os próprios pacientes. <b>Suspender</b> bloqueia o acesso e pode ser desfeito. <b>Desativar</b> tira o acesso ao painel. Nada é apagado em nenhum dos dois.</p>
+          {rows && active.length === 0 && <p className="text-sm text-ink/60 py-3">Nenhuma psicóloga ativa.</p>}
+          {groups.map(g => <div key={g.id || "none"} className="mt-4">
+            <p className="text-[13px] uppercase tracking-wide text-ink/50">{g.name}</p>
+            {g.list.length === 0 && <p className="text-sm text-ink/60 py-2">Ninguém aqui ainda.</p>}
+            {g.list.map(r => <Row key={r.id} r={r}>
+              {r.id === selfId ? <span className="text-[12px] text-ink/50">sua conta</span> : <>
+                <select className={cls} aria-label="Clínica" value={r.clinic_id || ""} disabled={busy === r.id} onChange={e => run(r.id, () => admin.setClinic(r.id, e.target.value || null))}>
+                  <option value="">Sem clínica</option>
+                  {clinics.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                {Number(r.patients) > 0 && <Btn variant="outline" className={small} onClick={() => { setXfer(xfer === r.id ? null : r.id); setXferTo(""); }}><Icon name="ArrowRightLeft" size={16} /> Transferir</Btn>}
+                <Btn variant="outline" className={small} disabled={busy === r.id} onClick={() => run(r.id, () => admin.setSuspended(r.id, !r.suspended))}>{r.suspended ? <><Icon name="Play" size={16} /> Reativar</> : <><Icon name="Pause" size={16} /> Suspender</>}</Btn>
+                {confirmOff === r.id
+                  ? <><Btn variant="violet" className={small} disabled={busy === r.id} onClick={() => act(r, false)}>{Number(r.patients) > 0 ? "Desativar mesmo assim" : "Sim, desativar"}</Btn><button className="text-[13px] underline min-h-[40px] px-1" onClick={() => setConfirmOff(null)}>cancelar</button></>
+                  : <Btn variant="outline" className={small} onClick={() => setConfirmOff(r.id)}><Icon name="UserX" size={16} /> Desativar</Btn>}
+              </>}
             </Row>)}
-          </div>
+          </div>)}
         </Card>
       </div>
     </div>
@@ -1450,7 +1502,7 @@ const OnlineApp = () => {
   if (!state) return <Loading />;
 
   const { profile, patients } = state;
-  const isPsi = profile.role === "psi";
+  const isPsi = profile.role === "psi" && !profile.suspended;
   const isAdmin = !!profile.is_admin;
   const me = { name: profile.name || "", crp: profile.crp || "" };
   const requestPsi = async crp => {
@@ -1460,6 +1512,12 @@ const OnlineApp = () => {
   };
   const adminTools = isAdmin ? {
     listUsers: async () => { const { data, error } = await sb.rpc("admin_list_users"); if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return []; } return data || []; },
+    listClinics: async () => { const { data, error } = await sb.rpc("admin_list_clinics"); if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return []; } return data || []; },
+    saveClinic: async (id, name) => { const { error } = await sb.rpc("admin_save_clinic", { cid: id, nm: name }); if (error) bus.toast(errMsg(error), "AlertCircle", C.pink); else bus.toast("Clínica salva.", "Check", C.lime); },
+    deleteClinic: async id => { const { error } = await sb.rpc("admin_delete_clinic", { cid: id }); if (error) bus.toast(errMsg(error), "AlertCircle", C.pink); },
+    setClinic: async (id, cid) => { const { error } = await sb.rpc("admin_set_clinic", { target: id, cid }); if (error) bus.toast(errMsg(error), "AlertCircle", C.pink); },
+    setSuspended: async (id, flag) => { const { error } = await sb.rpc("admin_set_suspended", { target: id, flag }); if (error) bus.toast(errMsg(error), "AlertCircle", C.pink); else bus.toast(flag ? "Acesso suspenso." : "Acesso reativado.", "Check", C.lime); },
+    transfer: async (from, to) => { const { data, error } = await sb.rpc("admin_transfer_patients", { from_id: from, to_id: to }); if (error) bus.toast(errMsg(error), "AlertCircle", C.pink); else bus.toast(`${data} paciente(s) transferido(s).`, "Check", C.lime); },
     setPsi: async (id, ok, name) => { const { error } = await sb.rpc("admin_set_psi", { target: id, approve: ok }); if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return; } bus.toast(ok ? `${name || "Psicóloga"} liberada!` : "Feito.", ok ? "UserCheck" : "Check", C.lime); },
   } : null;
   const commit = patientsNext => { ref.current = { ...ref.current, patients: patientsNext }; setState(ref.current); };
@@ -1501,6 +1559,12 @@ const OnlineApp = () => {
   } : null;
 
   const adminView = isAdmin ? <AdminView admin={adminTools} selfId={profile.id} /> : null;
+  if (profile.role === "psi" && profile.suspended && !isAdmin) return (
+    <AuthLayout title="Acesso suspenso" mood="calmo">
+      <p className="text-center text-ink/70 mt-3">Olá, {profile.name}! O seu acesso ao painel está suspenso no momento. Fale com a administração do {CLINIC_CONFIG.appName} para reativar. Os seus pacientes e dados continuam guardados.</p>
+      <Btn className="w-full mt-6" onClick={load}><Icon name="RefreshCw" size={16} /> Verificar de novo</Btn>
+      <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
+    </AuthLayout>);
   if (!isPsi && !isAdmin && patients.length === 0 && profile.wants_psi) return (
     <AuthLayout title="Cadastro em análise" mood="calmo">
       <p className="text-center text-ink/70 mt-3">Olá, {profile.name}! Recebemos o seu pedido de acesso como psicóloga{profile.crp ? ` (${profile.crp})` : ""}. Assim que for aprovado, o seu painel aparece aqui.</p>

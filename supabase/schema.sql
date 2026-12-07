@@ -326,3 +326,90 @@ $$;
 revoke execute on function public.admin_list_users(), public.admin_set_psi(uuid, boolean), public.patient_psi(uuid) from public, anon;
 grant execute on function public.admin_list_users(), public.admin_set_psi(uuid, boolean), public.patient_psi(uuid) to authenticated;
 update public.profiles set is_admin = true where email = 'marianadalapicola@gmail.com';
+
+-- ===== Clínicas, suspensão e transferência de pacientes =====
+create table if not exists public.clinics (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.clinics enable row level security;
+
+alter table public.profiles add column if not exists clinic_id uuid references public.clinics(id) on delete set null;
+alter table public.profiles add column if not exists suspended boolean not null default false;
+
+create or replace function public.is_psi()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'psi' and not suspended);
+$$;
+
+create or replace function public.owns_patient(p uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from patients x join profiles pr on pr.id = x.psi_id
+                 where x.id = p and x.psi_id = auth.uid() and pr.role = 'psi' and not pr.suspended);
+$$;
+drop function if exists public.admin_list_users();
+create function public.admin_list_users()
+returns table (id uuid, name text, email text, crp text, role text, wants_psi boolean, is_admin boolean, created_at timestamptz, patients bigint, clinic_id uuid, clinic_name text, suspended boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.name, p.email, p.crp, p.role, p.wants_psi, p.is_admin, p.created_at,
+         (select count(*) from patients x where x.psi_id = p.id), p.clinic_id, c.name, p.suspended
+  from profiles p left join clinics c on c.id = p.clinic_id
+  where public.is_admin() and (p.role = 'psi' or p.wants_psi)
+  order by p.created_at desc;
+$$;
+
+create or replace function public.admin_list_clinics()
+returns table (id uuid, name text) language sql stable security definer set search_path = public as $$
+  select c.id, c.name from clinics c where public.is_admin() order by c.name;
+$$;
+
+create or replace function public.admin_save_clinic(cid uuid, nm text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare r uuid;
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if nullif(trim(nm), '') is null then raise exception 'nome vazio'; end if;
+  if cid is null then insert into clinics (name) values (trim(nm)) returning id into r;
+  else update clinics set name = trim(nm) where id = cid returning id into r; end if;
+  return r;
+end $$;
+
+create or replace function public.admin_delete_clinic(cid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  delete from clinics where id = cid;
+end $$;
+
+create or replace function public.admin_set_clinic(target uuid, cid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update profiles set clinic_id = cid where id = target;
+end $$;
+
+create or replace function public.admin_set_suspended(target uuid, flag boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if target = auth.uid() then raise exception 'não suspenda a própria conta'; end if;
+  update profiles set suspended = flag where id = target;
+end $$;
+
+create or replace function public.admin_transfer_patients(from_id uuid, to_id uuid)
+returns integer language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if from_id = to_id then raise exception 'origem e destino iguais'; end if;
+  if not exists (select 1 from profiles where id = to_id and role = 'psi' and not suspended) then
+    raise exception 'destino precisa ser psicóloga ativa';
+  end if;
+  update patients set psi_id = to_id where psi_id = from_id;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+revoke execute on function public.admin_list_users(), public.admin_list_clinics(), public.admin_save_clinic(uuid, text), public.admin_delete_clinic(uuid), public.admin_set_clinic(uuid, uuid), public.admin_set_suspended(uuid, boolean), public.admin_transfer_patients(uuid, uuid) from public, anon;
+grant execute on function public.admin_list_users(), public.admin_list_clinics(), public.admin_save_clinic(uuid, text), public.admin_delete_clinic(uuid), public.admin_set_clinic(uuid, uuid), public.admin_set_suspended(uuid, boolean), public.admin_transfer_patients(uuid, uuid) to authenticated;

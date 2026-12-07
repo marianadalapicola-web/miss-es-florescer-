@@ -64,6 +64,9 @@ Atualizações: basta baixar e instalar o APK novo por cima (os dados ficam no S
 - Outra psicóloga baixa o app, toca em **Criar conta → Psicóloga**, informa nome e CRP e aguarda.
 - Você abre a aba **Admin**, confere o pedido e toca em **Aprovar**. Ela passa a ter o painel dela, com os próprios pacientes (ninguém vê os pacientes das outras).
 - Nome e CRP de cada psicóloga são editados no próprio painel (botão **editar**) e aparecem para as famílias dela.
+- **Clínicas:** na aba Admin, crie a clínica e escolha a clínica de cada psicóloga.
+- **Suspender:** bloqueia o acesso sem apagar nada e pode ser desfeito (**Reativar**).
+- **Transferir:** passa todos os pacientes de uma psicóloga para outra ativa. Faça antes de desativar quem sair.
 - Quem já tem conta de família pode usar **Pedir acesso ao painel** na tela do código.
 
 ## 7. Pacientes e famílias
