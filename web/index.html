@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missões Florescer</title>
+<meta name="claude:search" content="Jogo e aplicativo de tarefas de casa para pacientes de psicologia infantojuvenil, com três visões: a criança cumpre missões, ganha estrelas e monta um quebra-cabeça; os pais acompanham e confirmam as tarefas da semana; a psicóloga vê a evolução de cada paciente e cria novas missões. Estética flat e vibrante em violeta, amarelo-limão, verde-lima, rosa e azul-bebê, com mascote guia sem contornos, calendário de carinhas e cards chapados arredondados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['"Inter Tight"','system-ui','sans-serif'] },
+  colors: { violet:{DEFAULT:'#7B5CF5',dark:'#6544E6'}, deep:'#2B0B8F', lemon:'#F2EE3A', lime:'#C6F35C', pink:{DEFAULT:'#F6C4D8',hot:'#EE8DB6'}, baby:'#A9DDF6', stone:{DEFAULT:'#D2CFCB',soft:'#E2E0DC'}, base:'#EEEEEC', ink:'#16122B', mute:'#66637A' },
+}}};
+</script>
+<style>
+/* VOICE: brincalhão e direto — títulos grandes e leves, cores chapadas, nada de sombra
+   IDEA: um app de hábitos infantil — cada tarefa de casa vira carinha no calendário e estrela no nível
+   PICTURE: Pipoca flat, gigante e cortada pela borda, com brilhos de 4 pontas e raios em zigue-zague
+   COLOUR and TYPE: violeta, roxo profundo, limão, lima, rosa, azul-bebê, cinza quente | Inter Tight 400/500
+   LAYOUT: seletor de perfil no topo; criança com faixa violeta e mascote; pais em grade de carinhas; psicóloga em perfil + pílulas */
+:root{color-scheme:light}
+html{scroll-behavior:smooth}
+body{margin:0;background:#EEEEEC;color:#16122B;font-family:'Inter Tight',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box;min-width:0}
+h1,h2,h3{letter-spacing:-.02em}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2B0B8F;outline-offset:2px}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.7) rotate(20deg)}}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes slideUp{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes burst{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(160deg);opacity:0}}
+.floaty{animation:floaty 4.5s ease-in-out infinite}.twinkle{animation:twinkle 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.pop{animation:pop .22s ease-out}.fade-in{animation:slideUp .3s ease-out}.burst{animation:burst 1.1s ease-out forwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="root"><p style="font:500 18px 'Inter Tight',sans-serif;padding:40px;color:#66637A">Carregando as Missões Florescer…</p></div>
+
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>window.react = window.React;</script>
+<script crossorigin src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+// =====================================================================
+// CONFIGURAÇÃO DA PROFISSIONAL — edite aqui
+// =====================================================================
+const CLINIC_CONFIG = {
+  psychologistName: "Dra. [Nome da Psicóloga]",
+  crp: "CRP [00/00000]",
+  clinicName: "Espaço Florescer",
+  appName: "Missões Florescer",
+  worldName: "Cantinho da Descoberta",
+  mascotName: "Pipoca",
+  starsPerLevel: 20,   // estrelas para subir de nível
+  starsPerPiece: 3,    // estrelas para ganhar uma peça do quebra-cabeça
+  privacyUrl: "",      // link da política de privacidade (opcional)
+  downloadUrl: "",     // link para baixar o app (vai junto no convite das famílias)
+  ...((window.MISSOES_CONFIG || {}).clinic || {}),
+};
+
+const { useState, useEffect } = React;
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+const LR = window.LucideReact || {};
+const Icon = ({ name, ...p }) => { const C = LR[name]; return C ? <C aria-hidden="true" {...p} /> : null; };
+
+// ---------- paleta ----------
+const C = { violet: "#7B5CF5", deep: "#2B0B8F", lemon: "#F2EE3A", lime: "#C6F35C", pink: "#F6C4D8", hot: "#EE8DB6", baby: "#A9DDF6", stone: "#D2CFCB", soft: "#E2E0DC", base: "#EEEEEC", ink: "#16122B", mute: "#66637A" };
+
+// ---------- datas (sempre horário local) ----------
+const WD = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const WDL = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MO = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const TODAY = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const fmtDay = d => `${WD[d.getDay()]}, ${String(d.getDate()).padStart(2,"0")} ${MO[d.getMonth()]}`;
+const ddmm = d => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`;
+
+// =====================================================================
+// ILUSTRAÇÕES FLAT (100% SVG, sem contornos)
+// =====================================================================
+const Sparkle = ({ size = 22, color = "#fff", className = "", style }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={style} aria-hidden="true">
+    <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill={color} />
+  </svg>
+);
+const Zigzag = ({ size = 40, color = C.lemon, className = "", style }) => (
+  <svg viewBox="0 0 40 40" width={size} height={size} className={className} style={style} aria-hidden="true">
+    <path d="M6 16 L16 8 L18 18 L30 10" stroke={color} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 30 L22 22 L24 32 L34 24" stroke={color} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const Heart = ({ size = 22, color = C.pink, className = "", style }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={style} aria-hidden="true">
+    <path d="M12 21C5 16 1 12 1 7.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 11 2.5C23 12 19 16 12 21Z" fill={color} />
+  </svg>
+);
+const Star = ({ size = 18, color = C.lemon }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill={color} /></svg>
+);
+const Logo = ({ size = 36 }) => (
+  <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
+    <rect width="40" height="40" rx="12" fill={C.violet} />
+    {[0, 90, 180, 270].map((r, i) => <circle key={r} cx="20" cy="11" r="6.5" fill={[C.lemon, C.pink, C.lime, C.baby][i]} transform={`rotate(${r} 20 20)`} />)}
+    <circle cx="20" cy="20" r="5" fill="#fff" />
+  </svg>
+);
+
+// Pipoca — mascote guia, redesenhada flat (orelhas redondas, máscara suave e lenço)
+const Mascot = ({ mood = "acolhedor", size = 140, className = "" }) => {
+  const eyes = {
+    acolhedor: <><circle cx="76" cy="108" r="8" fill={C.ink} /><circle cx="124" cy="108" r="8" fill={C.ink} /><circle cx="79" cy="105" r="2.6" fill="#fff" /><circle cx="127" cy="105" r="2.6" fill="#fff" /></>,
+    curioso: <><circle cx="76" cy="108" r="9" fill={C.ink} /><circle cx="124" cy="106" r="11" fill={C.ink} /><path d="M112 86 Q124 78 136 86" stroke={C.ink} strokeWidth="5" fill="none" strokeLinecap="round" /></>,
+    calmo: <><path d="M64 108 Q76 118 88 108" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /><path d="M112 108 Q124 118 136 108" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /></>,
+    celebrando: <><path d="M64 112 Q76 98 88 112" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /><path d="M112 112 Q124 98 136 112" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /></>,
+  }[mood];
+  const mouth = {
+    acolhedor: <path d="M88 138 Q100 148 112 138" stroke={C.ink} strokeWidth="5" fill="none" strokeLinecap="round" />,
+    curioso: <ellipse cx="100" cy="142" rx="7" ry="8" fill={C.ink} />,
+    calmo: <path d="M91 140 Q100 146 109 140" stroke={C.ink} strokeWidth="4.5" fill="none" strokeLinecap="round" />,
+    celebrando: <><path d="M82 134 Q100 164 118 134 Z" fill={C.ink} /><path d="M90 146 Q100 156 110 146 Q100 150 90 146Z" fill={C.hot} /></>,
+  }[mood];
+  return (
+    <svg viewBox="0 0 200 200" width={size} height={size} className={`block ${className}`} role="img" aria-label={`${CLINIC_CONFIG.mascotName}, a mascote guia`}>
+      <circle cx="52" cy="52" r="28" fill={C.lemon} /><circle cx="52" cy="52" r="13" fill={C.pink} />
+      <circle cx="148" cy="52" r="28" fill={C.lemon} /><circle cx="148" cy="52" r="13" fill={C.pink} />
+      <path d="M100 38 C156 38 182 78 182 124 C182 172 146 200 100 200 C54 200 18 172 18 124 C18 78 44 38 100 38Z" fill={C.lemon} />
+      <ellipse cx="74" cy="108" rx="24" ry="19" fill="#FBF8B8" /><ellipse cx="126" cy="108" rx="24" ry="19" fill="#FBF8B8" />
+      {eyes}
+      <ellipse cx="52" cy="134" rx="14" ry="10" fill={C.pink} /><ellipse cx="148" cy="134" rx="14" ry="10" fill={C.pink} />
+      <ellipse cx="100" cy="124" rx="9" ry="6" fill={C.ink} />
+      {mouth}
+      <path d="M40 176 Q100 200 160 176 L152 200 L48 200Z" fill={C.hot} />
+    </svg>
+  );
+};
+
+// carinhas de humor em quadradinho (estilo calendário)
+const MOODS = [
+  { id: "feliz", label: "Muito feliz", tile: C.lemon, msg: "Que dia luminoso! Conte para alguém o que deixou o dia assim." },
+  { id: "tranquilo", label: "Tranquilo", tile: C.lime, msg: "Calma é um ótimo lugar para estar." },
+  { id: "pensativo", label: "Pensativo", tile: C.stone, msg: "Dias nublados também passam. Conversar ajuda." },
+  { id: "ansioso", label: "Ansioso", tile: C.pink, msg: "Que tal a Respiração do Balão? 4 vezes, bem devagar." },
+  { id: "triste", label: "Triste", tile: C.baby, msg: "Tudo bem sentir tristeza. Peça um abraço para alguém." },
+];
+const moodOf = id => MOODS.find(m => m.id === id);
+const MoodTile = ({ kind, size = 44, empty }) => {
+  const m = moodOf(kind);
+  const face = {
+    feliz: <><path d="M13 19 Q16 15 19 19 M29 19 Q32 15 35 19" stroke={C.ink} strokeWidth="2.6" fill="none" strokeLinecap="round" /><path d="M16 27 Q24 37 32 27Z" fill={C.ink} /></>,
+    tranquilo: <><path d="M13 19 Q16 22 19 19 M29 19 Q32 22 35 19" stroke={C.ink} strokeWidth="2.6" fill="none" strokeLinecap="round" /><path d="M18 29 Q24 33 30 29" stroke={C.ink} strokeWidth="2.6" fill="none" strokeLinecap="round" /></>,
+    pensativo: <><circle cx="16" cy="19" r="2.4" fill={C.ink} /><circle cx="32" cy="19" r="2.4" fill={C.ink} /><path d="M18 30 L30 29" stroke={C.ink} strokeWidth="2.6" strokeLinecap="round" /></>,
+    ansioso: <><circle cx="16" cy="19" r="4" fill="#fff" /><circle cx="32" cy="19" r="4" fill="#fff" /><circle cx="16" cy="19" r="2" fill={C.ink} /><circle cx="32" cy="19" r="2" fill={C.ink} /><path d="M14 31 Q17 28 20 31 T26 31 T32 31" stroke={C.ink} strokeWidth="2.4" fill="none" strokeLinecap="round" /></>,
+    triste: <><circle cx="16" cy="19" r="2.4" fill={C.ink} /><circle cx="32" cy="19" r="2.4" fill={C.ink} /><path d="M18 32 Q24 27 30 32" stroke={C.ink} strokeWidth="2.6" fill="none" strokeLinecap="round" /></>,
+  }[kind];
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} className="block" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill={empty || !m ? C.soft : m.tile} />
+      {empty || !m ? <path d="M18 26 L30 26" stroke="#B9B5B0" strokeWidth="2.6" strokeLinecap="round" /> : face}
+      {!empty && m && kind !== "ansioso" && <><circle cx="10" cy="27" r="3" fill={C.hot} opacity=".45" /><circle cx="38" cy="27" r="3" fill={C.hot} opacity=".45" /></>}
+    </svg>
+  );
+};
+
+// avatar flat das crianças
+const KidAvatar = ({ look, size = 56 }) => (
+  <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+    <circle cx="32" cy="32" r="32" fill={look.bg} />
+    <path d="M12 64 Q14 47 32 46 Q50 47 52 64Z" fill={look.shirt} />
+    <ellipse cx="32" cy="29" rx="15" ry="16" fill={look.skin} />
+    {look.style === "long"
+      ? <path d="M16 31 Q14 9 32 10 Q50 9 48 31 Q50 44 46 48 L44 28 Q38 19 26 21 L20 28 L18 48 Q14 42 16 31Z" fill={look.hair} />
+      : look.style === "curly"
+        ? <g fill={look.hair}>{[[20,19],[26,14],[33,12],[40,14],[45,20],[18,26],[47,27]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6.5" />)}</g>
+        : <path d="M17 27 Q18 11 32 12 Q47 12 47 27 Q40 19 30 20 Q22 20 17 27Z" fill={look.hair} />}
+    <circle cx="26.5" cy="30" r="2.2" fill={C.ink} /><circle cx="37.5" cy="30" r="2.2" fill={C.ink} />
+    <circle cx="22" cy="35" r="3" fill={C.hot} opacity=".55" /><circle cx="42" cy="35" r="3" fill={C.hot} opacity=".55" />
+    <path d="M28 37 Q32 40 36 37" stroke={C.ink} strokeWidth="2" fill="none" strokeLinecap="round" />
+  </svg>
+);
+
+// ---------- foto de perfil ----------
+const resizeImage = file => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onerror = rej;
+  r.onload = () => {
+    const img = new Image();
+    img.onerror = rej;
+    img.onload = () => {
+      const S = 320, m = Math.min(img.width, img.height), c = document.createElement("canvas");
+      c.width = c.height = S;
+      c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+      res(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+});
+const Avatar = ({ p, size = 56 }) => p.photo
+  ? <img src={p.photo} alt={`Foto de ${p.name}`} className="block rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
+  : <KidAvatar look={p.look} size={size} />;
+const PhotoModal = ({ name, preview, hasPhoto, onSet, open, onClose, toast }) => {
+  const [busy, setBusy] = useState(false);
+  const choose = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { toast("Escolha um arquivo de imagem (JPG ou PNG).", "AlertCircle", C.pink); return; }
+    setBusy(true);
+    try { onSet(await resizeImage(f)); toast("Foto de perfil atualizada!", "Camera", C.lime); onClose(); }
+    catch (err) { toast("Não consegui abrir essa imagem. Tente uma foto em JPG ou PNG.", "AlertCircle", C.pink); }
+    setBusy(false);
+  };
+  const remove = () => { onSet(null); toast("Foto removida.", "RotateCcw", C.stone); onClose(); };
+  return (
+    <Modal open={open} onClose={onClose} title="Foto de perfil">
+      <div className="flex flex-col items-center text-center">
+        <div className="relative">{preview}<Sparkle size={26} color={C.violet} className="absolute -right-2 top-2" /><Heart size={22} color={C.hot} className="absolute -left-1 bottom-4" /></div>
+        <p className="text-[22px] mt-4">{name}</p>
+        <p className="text-[14px] text-ink/60 mt-1">A foto fica salva só neste aparelho.</p>
+        <label className={`mt-6 w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full font-medium text-[15px] bg-violet hover:bg-violet-dark text-white cursor-pointer transition focus-within:outline focus-within:outline-[3px] focus-within:outline-deep ${busy ? "opacity-50 pointer-events-none" : ""}`}>
+          <Icon name="ImagePlus" size={18} /> {busy ? "Carregando…" : hasPhoto ? "Trocar foto" : "Escolher foto"}
+          <input type="file" accept="image/*" className="sr-only" onChange={choose} />
+        </label>
+        {hasPhoto && <Btn variant="outline" className="w-full mt-3" onClick={remove}><Icon name="Trash2" size={17} /> Remover foto</Btn>}
+      </div>
+    </Modal>
+  );
+};
+const CameraBadge = ({ size }) => { const b = Math.max(30, Math.round(size * 0.3)); return (
+  <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-lime grid place-items-center border-[3px] border-white transition group-hover:scale-110" style={{ width: b, height: b }}><Icon name="Camera" size={b * 0.5} color={C.ink} /></span>); };
+const EditableAvatar = ({ p, size, update, toast, label = "Trocar foto de perfil" }) => {
+  const [open, setOpen] = useState(false);
+  const onSet = url => update(p.id, q => { const { photo, ...rest } = q; return url ? { ...rest, photo: url } : rest; });
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label={label} title={label} className="relative shrink-0 rounded-full group"><Avatar p={p} size={size} /><CameraBadge size={size} /></button>
+      <PhotoModal name={p.name} preview={<Avatar p={p} size={168} />} hasPhoto={!!p.photo} onSet={onSet} open={open} onClose={() => setOpen(false)} toast={toast} />
+    </>
+  );
+};
+// foto da psicóloga (sem foto: espaço reservado discreto)
+const PsychPhoto = ({ photo, size = 56 }) => photo
+  ? <img src={photo} alt={`Foto de ${CLINIC_CONFIG.psychologistName}`} className="block rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
+  : <span className="grid place-items-center rounded-full shrink-0 bg-[#D9D0FC]" style={{ width: size, height: size }}><Icon name="User" size={size * 0.5} color={C.violet} /></span>;
+const EditablePsychPhoto = ({ photo, setPhoto, size, toast }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label="Trocar minha foto de perfil" title="Trocar minha foto de perfil" className="relative shrink-0 rounded-full group"><PsychPhoto photo={photo} size={size} /><CameraBadge size={size} /></button>
+      <PhotoModal name={CLINIC_CONFIG.psychologistName} preview={<PsychPhoto photo={photo} size={168} />} hasPhoto={!!photo} onSet={setPhoto} open={open} onClose={() => setOpen(false)} toast={toast} />
+    </>
+  );
+};
+
+// ícone de missão: quadrado colorido com ícone branco
+const ART_ICON = { roda: "PieChart", balao: "Wind", pote: "Sparkles", rotina: "ListChecks", termometro: "Thermometer", noite: "Moon", mochila: "Backpack" };
+const IconTile = ({ art, color, size = 64 }) => (
+  <span className="shrink-0 grid place-items-center rounded-[22px]" style={{ width: size, height: size, background: color }}>
+    <Icon name={ART_ICON[art] || "Star"} size={size * 0.46} color="#fff" strokeWidth={2.6} />
+  </span>
+);
+
+// =====================================================================
+// BIBLIOTECA DE MISSÕES
+// =====================================================================
+const CATS = { "Emoções": { tile: C.hot, soft: C.pink }, "Calma": { tile: "#5CB8E8", soft: C.baby }, "Rotina": { tile: "#8FCB2B", soft: C.lime }, "Autonomia": { tile: C.violet, soft: "#D9D0FC" } };
+const LIBRARY = [
+  { title: "Semáforo antes de agir", cat: "Emoções", art: "termometro", stars: 2,
+    kid: "Quando ficar bravo, pense: vermelho = parar, amarelo = respirar, verde = escolher o que fazer.",
+    tip: "Pergunte 'em que cor você está?' em vez de dar bronca. Elogie quando ele parar sozinho." },
+  { title: "Respiração do Balão", cat: "Calma", art: "balao", stars: 1,
+    kid: "Encha a barriga de ar contando até 4 e solte devagar contando até 6. Faça 4 vezes.",
+    tip: "Façam juntos antes de dormir. Seu exemplo ensina mais do que a explicação." },
+  { title: "Quadro de rotina da manhã", cat: "Rotina", art: "rotina", stars: 2,
+    kid: "Marque cada etapa da manhã no seu quadro: acordar, vestir, café, dentes, mochila.",
+    tip: "Deixe o quadro à vista. Ofereça escolhas ('blusa azul ou verde?') em vez de ordens." },
+  { title: "Roda das Emoções", cat: "Emoções", art: "roda", stars: 1,
+    kid: "Coloque o prendedor na emoção que você sente hoje e conte para alguém o porquê.",
+    tip: "Acolha qualquer emoção sem corrigir. 'Entendi, você ficou triste' já ajuda muito." },
+  { title: "Pote da Calma", cat: "Calma", art: "pote", stars: 1,
+    kid: "Quando a cabeça estiver agitada, chacoalhe o pote e respire até o brilho assentar.",
+    tip: "Ofereça o pote como pausa, não como castigo. Fique por perto enquanto ela se acalma." },
+  { title: "Ritual da hora de dormir", cat: "Rotina", art: "noite", stars: 2,
+    kid: "Banho, pijama, dentes, historinha e luz baixa. Sempre na mesma ordem.",
+    tip: "Telas desligadas 1 hora antes. Termine com a pergunta: 'o que foi bom hoje?'" },
+  { title: "Registro de pensamentos", cat: "Emoções", art: "rotina", stars: 3,
+    kid: "Anote uma situação difícil, o que você pensou, o que sentiu e um pensamento alternativo.",
+    tip: "Não peça para ler o registro. Pergunte só se ele quer conversar sobre algo." },
+  { title: "Telas fora 1h antes de dormir", cat: "Rotina", art: "noite", stars: 2,
+    kid: "Deixe o celular carregando fora do quarto 1 hora antes de deitar.",
+    tip: "Combinem juntos o horário e sigam a regra vocês também." },
+  { title: "Respiração quadrada", cat: "Calma", art: "balao", stars: 1,
+    kid: "Inspire 4 segundos, segure 4, solte 4, segure 4. Repita por 2 minutos.",
+    tip: "Lembre da técnica em momentos de tensão, com calma e sem insistir." },
+  { title: "Arrumar a mochila sozinho", cat: "Autonomia", art: "mochila", stars: 1,
+    kid: "Confira o horário de amanhã e arrume a mochila antes do jantar.",
+    tip: "Resista à vontade de arrumar por ele. Se esquecer algo, é parte do aprendizado." },
+];
+const pick = t => LIBRARY.find(x => x.title === t);
+const ALL = [0,1,2,3,4,5,6], WEEKDAYS = [1,2,3,4,5];
+
+// =====================================================================
+// DADOS DE DEMONSTRAÇÃO (pacientes fictícios)
+// =====================================================================
+const START = dk(addDays(TODAY, -40));
+const mk = (id, title, days) => ({ id, ...pick(title), days, start: START });
+const SEED_PATIENTS = [
+  { id: "lucas", name: "Lucas", age: 9, guardian: "Mãe e pai", rate: .78,
+    look: { bg: C.lemon, skin: "#F2C29B", hair: "#5B3420", shirt: C.violet, style: "short" },
+    missions: [mk("l1", "Semáforo antes de agir", ALL), mk("l2", "Respiração do Balão", [1,3,5]), mk("l3", "Quadro de rotina da manhã", WEEKDAYS)] },
+  { id: "sofia", name: "Sofia", age: 7, guardian: "Avó", rate: .55,
+    look: { bg: C.pink, skin: "#C98B62", hair: "#2B1A10", shirt: C.lime, style: "curly" },
+    missions: [mk("s1", "Roda das Emoções", ALL), mk("s2", "Ritual da hora de dormir", ALL), mk("s3", "Pote da Calma", [2,4,6])] },
+  { id: "gabriel", name: "Gabriel", age: 14, guardian: "Mãe", rate: .86,
+    look: { bg: C.baby, skin: "#E8B48E", hair: C.ink, shirt: C.hot, style: "long" },
+    missions: [mk("g1", "Registro de pensamentos", [1,3,5]), mk("g2", "Telas fora 1h antes de dormir", ALL), mk("g3", "Respiração quadrada", ALL)] },
+];
+const buildSeed = () => {
+  let seed = 11;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const moodsW = ["feliz","tranquilo","tranquilo","pensativo","ansioso","triste"];
+  return SEED_PATIENTS.map(p => {
+    const log = {}, moods = {};
+    for (let i = 27; i >= 1; i--) {
+      const d = addDays(TODAY, -i), k = dk(d);
+      const trend = p.rate - (i / 27) * 0.2; // melhora ao longo das semanas
+      p.missions.filter(m => m.days.includes(d.getDay())).forEach(m => {
+        if (rnd() < trend) (log[k] = log[k] || {})[m.id] = { done: true, by: rnd() < .8 ? "crianca" : "pais", feeling: moodsW[Math.floor(rnd() * moodsW.length)], parentOk: rnd() < .7, stars: m.stars };
+      });
+      if (rnd() < .82) moods[k] = moodsW[Math.floor(rnd() * moodsW.length)];
+    }
+    const { rate, ...rest } = p;
+    return { ...rest, log, moods, msgs: p.id === "lucas"
+      ? [{ from: "pais", date: dk(addDays(TODAY, -3)), text: "Na terça ele pediu uma pausa sozinho quando brigou com o irmão. Ficamos muito felizes!" },
+         { from: "psi", date: dk(addDays(TODAY, -2)), text: "Que conquista! Continuem elogiando quando ele usar o semáforo. Vamos falar disso na sessão." }]
+      : p.id === "sofia" ? [{ from: "pais", date: dk(addDays(TODAY, -1)), text: "Ela tem resistido ao ritual de dormir nos dias em que fica com o pai." }] : [] };
+  });
+};
+
+// ---------- cálculos ----------
+const activeOn = (p, d) => p.missions.filter(m => m.days.includes(d.getDay()) && m.start <= dk(d));
+const entry = (p, d, mid) => (p.log[dk(d)] || {})[mid];
+const totalStars = p => (p.starsBefore || 0) + Object.values(p.log).reduce((s, day) => s + Object.values(day).reduce((a, e) => a + (e.done ? e.stars : 0), 0), 0);
+const dayStats = (p, d) => { const a = activeOn(p, d); const done = a.filter(m => entry(p, d, m.id)?.done).length; return { total: a.length, done }; };
+const rangeStats = (p, n, endOffset = 0) => {
+  let t = 0, dn = 0; for (let i = 0; i < n; i++) { const s = dayStats(p, addDays(TODAY, -i - endOffset)); t += s.total; dn += s.done; }
+  return { total: t, done: dn, pct: t ? Math.round(dn / t * 100) : 0 };
+};
+const streak = p => {
+  let i = dayStats(p, TODAY).done ? 0 : 1, n = 0;
+  while (i < 60) { const s = dayStats(p, addDays(TODAY, -i)); if (s.total && !s.done) break; if (s.done) n++; i++; }
+  return n;
+};
+const countCat = (p, cat) => Object.values(p.log).reduce((s, day) => s + Object.entries(day).filter(([mid, e]) => e.done && p.missions.find(m => m.id === mid)?.cat === cat).length, 0);
+const daysWithMissions = (p, n) => { let c = 0; for (let i = 0; i < n; i++) if (dayStats(p, addDays(TODAY, -i)).done) c++; return c; };
+
+// =====================================================================
+// COMPONENTES DE INTERFACE
+// =====================================================================
+const Btn = ({ variant = "violet", className = "", children, ...p }) => {
+  const v = { violet: "bg-violet hover:bg-violet-dark text-white", lime: "bg-lime hover:brightness-95 text-ink", lemon: "bg-lemon hover:brightness-95 text-ink",
+    outline: "bg-white hover:bg-[#F4F1FF] text-ink border-[1.5px] border-violet", white: "bg-white hover:bg-base text-ink" }[variant];
+  return <button className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full font-medium text-[15px] transition active:scale-[.98] disabled:opacity-40 disabled:cursor-not-allowed ${v} ${className}`} {...p}>{children}</button>;
+};
+const Chip = ({ on, className = "", children, ...p }) => (
+  <button type="button" aria-pressed={on} className={`min-h-[44px] px-4 rounded-2xl border-[1.5px] text-[15px] font-medium transition ${on ? "bg-violet border-violet text-white" : "bg-white border-violet text-ink hover:bg-[#F4F1FF]"} ${className}`} {...p}>{children}</button>
+);
+const Card = ({ className = "", style, children }) => <div className={`rounded-[28px] ${className}`} style={style}>{children}</div>;
+const Stat = ({ label, value, sub, bg = C.stone }) => (
+  <Card className="p-4 sm:p-5 flex flex-col justify-between min-h-[132px]" style={{ background: bg }}>
+    <p className="text-[13px] font-medium text-ink/70">{label}</p>
+    <div><p className="text-[40px] leading-none font-normal tracking-tight whitespace-nowrap">{value}</p>{sub && <p className="text-[12px] text-ink/60 mt-1.5">{sub}</p>}</div>
+  </Card>
+);
+// barra lima com marcador triangular e % (estilo da referência)
+const LimeBar = ({ pct, dark }) => (
+  <div className="flex items-center gap-3">
+    <div className="relative flex-1 h-2.5 rounded-full" style={{ background: dark ? "rgba(255,255,255,.25)" : "#fff" }}>
+      <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${pct}%` }} />
+      <svg width="12" height="8" viewBox="0 0 12 8" className="absolute top-4 -translate-x-1/2 transition-all duration-700" style={{ left: `${pct}%` }} aria-hidden="true"><path d="M6 0 L12 8 H0Z" fill={dark ? "#fff" : C.ink} /></svg>
+    </div>
+    <span className={`text-sm font-medium tabular-nums ${dark ? "text-white" : ""}`}>{Math.round(pct)}%</span>
+  </div>
+);
+// pílula rosa de progresso com % dentro (estilo da referência)
+const PillBar = ({ label, pct, color = C.pink }) => (
+  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-center gap-3 py-2 border-b border-ink/10 last:border-0">
+    <span className="text-[15px] font-medium">{label}</span>
+    <div className="h-8 rounded-full bg-[#F7F6F4] relative overflow-hidden">
+      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(pct, 14)}%`, background: color }} />
+      <span className="absolute inset-y-0 right-3 grid place-items-center text-[12px] font-medium text-ink/70 tabular-nums">{pct}%</span>
+    </div>
+  </div>
+);
+const StarsRow = ({ n }) => <span className="inline-flex items-center gap-0.5" aria-label={`${n} estrela(s)`}>{Array.from({ length: n }).map((_, i) => <Star key={i} size={15} />)}</span>;
+const inputCls = "w-full min-h-[48px] rounded-2xl border-[1.5px] border-violet bg-white px-4 text-base outline-none";
+
+const Modal = ({ open, onClose, title, dark, children }) => {
+  useEffect(() => { if (!open) return; const k = e => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="absolute inset-0 bg-deep/60" onClick={onClose} />
+      <div className={`relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-[32px] sm:rounded-[32px] pop ${dark ? "bg-violet text-white" : "bg-base"}`}>
+        <div className="flex items-center justify-between gap-3 px-6 pt-5">
+          <button onClick={onClose} aria-label="Fechar" className="w-11 h-11 -ml-2 rounded-full grid place-items-center hover:bg-black/5"><Icon name="X" size={24} /></button>
+          {!dark && <h3 className="text-[17px] font-medium flex-1 text-center pr-9">{title}</h3>}
+        </div>
+        <div className="px-6 pb-7 pt-2">{children}</div>
+      </div>
+    </div>
+  );
+};
+const Toasts = ({ items }) => (
+  <div className="fixed z-[60] bottom-6 right-4 left-4 md:left-auto flex flex-col gap-2 items-stretch md:items-end pointer-events-none" aria-live="polite">
+    {items.map(t => (
+      <div key={t.id} className="fade-in flex items-center gap-3 bg-deep text-white rounded-2xl px-4 py-3 md:max-w-sm">
+        <span className="w-8 h-8 shrink-0 rounded-xl grid place-items-center" style={{ background: t.color || C.lime }}><Icon name={t.icon || "Check"} size={18} color={C.ink} /></span>
+        <span className="text-sm font-medium">{t.text}</span>
+      </div>
+    ))}
+  </div>
+);
+const Confetti = ({ burstId }) => {
+  if (!burstId) return null;
+  const cols = [C.lemon, C.pink, C.lime, C.baby, "#fff"];
+  return (
+    <div key={burstId} className="fixed left-1/2 top-1/2 z-[70] pointer-events-none" aria-hidden="true">
+      {Array.from({ length: 18 }).map((_, i) => {
+        const a = (i / 18) * Math.PI * 2, r = 140 + (i % 3) * 55;
+        const shape = i % 3 === 0 ? <Heart size={20} color={cols[i % 5]} /> : <Sparkle size={16 + (i % 3) * 8} color={cols[i % 5]} />;
+        return <div key={i} className="burst absolute" style={{ "--dx": `${Math.cos(a) * r}px`, "--dy": `${Math.sin(a) * r}px`, animationDelay: `${(i % 4) * 40}ms` }}>{shape}</div>;
+      })}
+    </div>
+  );
+};
+
+// calendário de carinhas (últimas 4 semanas, segunda a domingo)
+const MoodCalendar = ({ p, weeks = 4, size = 40 }) => {
+  const end = addDays(TODAY, (7 - TODAY.getDay()) % 7);
+  const start = addDays(end, -(weeks * 7) + 1);
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
+  return (
+    <div>
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-1.5">{["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(w => <span key={w} className="text-[11px] text-center text-ink/60">{w}</span>)}</div>
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        {cells.map(d => { const fut = d > TODAY; const m = p.moods[dk(d)]; return (
+          <div key={dk(d)} className={`relative aspect-square ${fut ? "opacity-0" : ""} ${dk(d) === dk(TODAY) ? "ring-2 ring-violet rounded-[14px]" : ""}`} title={fut ? "" : `${fmtDay(d)}${m ? " — " + moodOf(m).label : ""}`}>
+            <MoodTileFill kind={m} />
+          </div>); })}
+      </div>
+    </div>
+  );
+};
+const MoodTileFill = ({ kind }) => <MoodTile kind={kind} size="100%" empty={!kind} />;
+
+// =====================================================================
+// VISÃO DA CRIANÇA — o jogo
+// =====================================================================
+const BADGES = [
+  { id: "first", label: "Primeira missão", icon: "Rocket", color: C.violet, test: p => totalStars(p) > 0 },
+  { id: "s3", label: "3 dias seguidos", icon: "Flame", color: C.hot, test: p => streak(p) >= 3 },
+  { id: "s7", label: "Semana completa", icon: "Trophy", color: "#E5C800", test: p => streak(p) >= 7 },
+  { id: "calm", label: "Mestre da calma", icon: "Wind", color: "#5CB8E8", test: p => countCat(p, "Calma") >= 5 },
+  { id: "emo", label: "Detetive das emoções", icon: "Search", color: C.hot, test: p => countCat(p, "Emoções") >= 5 },
+  { id: "rot", label: "Rei da rotina", icon: "Crown", color: "#8FCB2B", test: p => countCat(p, "Rotina") >= 5 },
+];
+const PuzzleScene = () => (
+  <svg viewBox="0 0 300 300" className="absolute inset-0 w-full h-full" aria-hidden="true">
+    <rect width="300" height="300" fill={C.violet} />
+    <circle cx="222" cy="78" r="44" fill={C.lemon} />
+    <path d="M0 210 Q70 150 150 200 T300 180 V300 H0Z" fill={C.lime} />
+    <path d="M0 250 Q90 210 170 246 T300 236 V300 H0Z" fill="#8FCB2B" />
+    <g transform="translate(40 40)"><Sparkle size={26} color="#fff" /></g><g transform="translate(110 92)"><Sparkle size={16} color={C.pink} /></g>
+    <g transform="translate(66 214) scale(.42)"><Mascot mood="celebrando" size={200} /></g>
+    <g transform="translate(200 210)"><Heart size={30} color={C.pink} /></g>
+  </svg>
+);
+
+const ChildView = ({ p, update, toast, celebrate }) => {
+  const [doing, setDoing] = useState(null);
+  const [done, setDone] = useState(null);
+  const today = activeOn(p, TODAY);
+  const stars = totalStars(p), per = CLINIC_CONFIG.starsPerLevel;
+  const level = 1 + Math.floor(stars / per);
+  const pieces = Math.floor(stars / CLINIC_CONFIG.starsPerPiece), puzzlesDone = Math.floor(pieces / 9), cur = pieces % 9;
+  const st = streak(p), doneToday = today.filter(m => entry(p, TODAY, m.id)?.done).length;
+  const mood = p.moods[dk(TODAY)];
+  const mascotMood = done ? "celebrando" : mood === "ansioso" || mood === "triste" ? "calmo" : mood === "pensativo" ? "curioso" : "acolhedor";
+  const left = today.length - doneToday;
+
+  const finish = feeling => {
+    const m = doing; setDoing(null);
+    const before = Math.floor(stars / CLINIC_CONFIG.starsPerPiece), after = Math.floor((stars + m.stars) / CLINIC_CONFIG.starsPerPiece);
+    update(p.id, q => ({ ...q, log: { ...q.log, [dk(TODAY)]: { ...(q.log[dk(TODAY)] || {}), [m.id]: { done: true, by: "crianca", feeling, parentOk: false, stars: m.stars } } } }));
+    celebrate();
+    setDone({ m, piece: after > before, levelUp: Math.floor((stars + m.stars) / per) > Math.floor(stars / per) });
+  };
+  const undo = m => { update(p.id, q => { const day = { ...(q.log[dk(TODAY)] || {}) }; delete day[m.id]; return { ...q, log: { ...q.log, [dk(TODAY)]: day } }; }); toast("Missão desmarcada.", "RotateCcw", C.stone); };
+  const setMood = id => { update(p.id, q => ({ ...q, moods: { ...q.moods, [dk(TODAY)]: id } })); toast(`Humor registrado: ${moodOf(id).label}`, "Smile", moodOf(id).tile); };
+
+  return (
+    <div className="fade-in">
+      {/* faixa violeta com a Pipoca gigante */}
+      <section className="bg-violet text-white relative overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-0 grid md:grid-cols-[1.1fr_1fr] gap-4 items-end">
+          <div className="pb-8 md:pb-12 relative z-10">
+            <div className="flex items-center gap-3 flex-wrap"><EditableAvatar p={p} size={56} update={update} toast={toast} label="Colocar minha foto" /><span className="inline-flex items-center gap-2 text-[13px] font-medium bg-white/15 rounded-full px-3 py-1.5">{CLINIC_CONFIG.worldName} · com {CLINIC_CONFIG.mascotName}</span></div>
+            <h1 className="text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] font-normal mt-5" style={{ textWrap: "balance" }}>
+              {today.length === 0 ? `Oi, ${p.name}! Hoje é dia de descanso.` : left === 0 ? `Uau, ${p.name}! Tudo feito hoje.` : `Oi, ${p.name}! ${left === 1 ? "Falta 1 missão" : `Faltam ${left} missões`} hoje.`}
+            </h1>
+            <div className="mt-6 max-w-md">
+              <div className="flex justify-between text-[13px] mb-2 text-white/85"><span>Nível {level}</span><span>{per - (stars % per)} estrelas para o nível {level + 1}</span></div>
+              <LimeBar pct={(stars % per) / per * 100} dark />
+            </div>
+          </div>
+          <div className="relative h-[230px] sm:h-[300px] md:h-[340px]">
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-[-70px] w-[300px] sm:w-[360px]"><div className="floaty"><Mascot mood={mascotMood} size="100%" /></div></div>
+            <Sparkle size={30} className="absolute left-[8%] top-[12%] twinkle" />
+            <Sparkle size={18} className="absolute right-[12%] top-[30%] twinkle" style={{ animationDelay: "-1s" }} />
+            <Zigzag size={56} className="absolute right-[6%] top-[4%]" />
+            {mascotMood === "celebrando" && <Heart size={34} className="absolute left-[18%] top-[38%] pop" />}
+          </div>
+        </div>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-3 gap-3">
+          <Stat label="Estrelas" value={stars} bg={C.lemon} />
+          <Stat label="Dias seguidos" value={st} bg={C.pink} />
+          <Stat label="Quebra-cabeças" value={puzzlesDone} bg={C.baby} />
+        </div>
+
+        <div className="grid lg:grid-cols-[1.45fr_1fr] gap-6 mt-8">
+          <section>
+            <div className="flex items-baseline justify-between gap-2 mb-4"><h2 className="text-[28px] font-normal">Missões de hoje</h2><span className="text-[15px] text-ink/60 whitespace-nowrap">{doneToday} de {today.length}</span></div>
+            {today.length === 0 && <Card className="bg-white p-8 text-center"><Mascot mood="calmo" size={110} className="mx-auto" /><p className="text-xl mt-3">Hoje é dia de descanso!</p><p className="text-ink/60 text-sm">Nenhuma missão para {WDL[TODAY.getDay()]}.</p></Card>}
+            <div className="space-y-3">
+              {today.map(m => { const e = entry(p, TODAY, m.id), cat = CATS[m.cat]; return (
+                <Card key={m.id} className="p-4 sm:p-5 flex gap-4 items-start transition" style={{ background: e?.done ? "#fff" : cat.soft }}>
+                  <div className="relative"><IconTile art={m.art} color={cat.tile} />{e?.done && <span className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-lime grid place-items-center pop"><Icon name="Check" size={18} strokeWidth={3} /></span>}</div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 flex-wrap"><span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-white/70">{m.cat}</span><StarsRow n={m.stars} /></div>
+                    <h3 className={`text-[20px] font-medium mt-1.5 leading-tight ${e?.done ? "text-ink/50 line-through" : ""}`}>{m.title}</h3>
+                    <p className="text-[14px] text-ink/70 mt-1">{m.kid}</p>
+                    <div className="mt-3">
+                      {e?.done
+                        ? <div className="flex items-center gap-3 flex-wrap"><span className="inline-flex items-center gap-2 text-[14px] font-medium">{e.feeling && <MoodTile kind={e.feeling} size={28} />} Feito!</span>{e.parentOk && <span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-lemon">Confirmado pelos pais</span>}<button className="text-[13px] text-ink/60 underline min-h-[36px]" onClick={() => undo(m)}>desfazer</button></div>
+                        : <Btn className="!min-h-[44px]" onClick={() => setDoing(m)}>Fiz! <Icon name="ChevronRight" size={18} /></Btn>}
+                    </div>
+                  </div>
+                </Card>); })}
+            </div>
+
+            <Card className="bg-white p-5 sm:p-6 mt-6">
+              <h2 className="text-[22px] font-normal">Conquistas</h2>
+              <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6 gap-3 mt-4">
+                {BADGES.map(b => { const on = b.test(p); return (
+                  <div key={b.id} className="flex flex-col items-center text-center gap-2" title={on ? "Conquistada!" : "Ainda não conquistada"}>
+                    <span className="w-16 h-16 rounded-[20px] grid place-items-center" style={{ background: on ? b.color : C.soft }}><Icon name={on ? b.icon : "Lock"} size={26} color={on ? "#fff" : "#A9A5A0"} strokeWidth={2.4} /></span>
+                    <span className={`text-[12px] leading-tight ${on ? "" : "text-ink/45"}`}>{b.label}</span>
+                  </div>); })}
+              </div>
+            </Card>
+          </section>
+
+          <aside className="space-y-6">
+            <Card className="bg-white p-5">
+              <h2 className="text-[22px] font-normal">Como você está hoje?</h2>
+              <div className="grid grid-cols-5 gap-2 mt-4" role="radiogroup" aria-label="Humor do dia">
+                {MOODS.map(m => (
+                  <button key={m.id} role="radio" aria-checked={mood === m.id} onClick={() => setMood(m.id)} className={`flex flex-col items-center gap-1.5 rounded-2xl p-1 transition hover:-translate-y-0.5 ${mood === m.id ? "ring-2 ring-violet" : ""}`}>
+                    <MoodTile kind={m.id} size={48} /><span className="text-[11px] leading-tight text-center">{m.label}</span>
+                  </button>))}
+              </div>
+              {mood && <p className="text-[14px] mt-3 rounded-2xl px-3.5 py-3 fade-in" style={{ background: moodOf(mood).tile + "66" }}>{moodOf(mood).msg}</p>}
+            </Card>
+
+            <Card className="bg-white p-5">
+              <div className="flex items-center justify-between"><h2 className="text-[22px] font-normal">Meu calendário</h2><span className="text-[13px] text-ink/60">4 semanas</span></div>
+              <div className="mt-4"><MoodCalendar p={p} /></div>
+              <Card className="mt-4 p-4 pr-24 relative overflow-hidden" style={{ background: C.pink }}>
+                <p className="text-[13px] font-medium">Progresso do mês</p>
+                <p className="text-[19px] leading-snug mt-1 text-white" style={{ textShadow: "0 0 1px rgba(0,0,0,.05)" }}><span className="text-ink/80">Você fez missões em</span> <b className="font-medium text-ink">{daysWithMissions(p, 28)} dias!</b></p>
+                <div className="absolute -right-6 -bottom-8"><Mascot mood="celebrando" size={110} /></div>
+              </Card>
+            </Card>
+
+            <Card className="bg-white p-5">
+              <div className="flex items-baseline justify-between gap-2"><h2 className="text-[22px] font-normal">Meu quebra-cabeça</h2><span className="text-[14px] text-ink/60 whitespace-nowrap">{cur}/9</span></div>
+              <div className="relative aspect-square mt-4 rounded-[24px] overflow-hidden">
+                <PuzzleScene />
+                <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 gap-[3px] p-[3px]">
+                  {Array.from({ length: 9 }).map((_, i) => (
+                    <div key={i} className={`rounded-[14px] grid place-items-center transition-all duration-500 ${i < cur ? "bg-transparent" : i === cur ? "bg-lemon" : "bg-stone-soft"}`}>
+                      {i >= cur && <Icon name={i === cur ? "Star" : "Lock"} size={i === cur ? 26 : 20} color={i === cur ? C.ink : "#A9A5A0"} />}
+                    </div>))}
+                </div>
+              </div>
+              <p className="text-[13px] text-ink/60 mt-3">Cada {CLINIC_CONFIG.starsPerPiece} estrelas viram uma peça. Faltam {CLINIC_CONFIG.starsPerPiece - (stars % CLINIC_CONFIG.starsPerPiece)} para a próxima.</p>
+            </Card>
+          </aside>
+        </div>
+      </div>
+
+      <Modal open={!!doing} onClose={() => setDoing(null)} title="Missão cumprida">
+        {doing && <div>
+          <div className="flex justify-center"><Mascot mood="curioso" size={130} /></div>
+          <p className="text-[13px] text-ink/60 mt-3">{doing.title}</p>
+          <p className="text-[22px] leading-snug mt-1">Como você se sentiu fazendo essa missão?</p>
+          <div className="flex flex-wrap gap-2.5 mt-5">
+            {MOODS.map(m => <Chip key={m.id} onClick={() => finish(m.id)} className="!pl-2 flex items-center gap-2"><MoodTile kind={m.id} size={30} />{m.label}</Chip>)}
+          </div>
+          <Btn variant="lime" className="w-full mt-6" onClick={() => finish(null)}>Prefiro não dizer</Btn>
+        </div>}
+      </Modal>
+
+      <Modal open={!!done} onClose={() => setDone(null)} title="Parabéns" dark>
+        {done && <div className="text-center">
+          <div className="relative flex justify-center">
+            <Mascot mood="celebrando" size={190} />
+            <Sparkle size={26} className="absolute left-[14%] top-[10%] twinkle" /><Sparkle size={16} className="absolute left-[22%] top-[40%] twinkle" style={{ animationDelay: "-1s" }} />
+            <Zigzag size={50} className="absolute right-[10%] top-0" />
+          </div>
+          <h2 className="text-[40px] leading-[1.05] font-normal mt-4">Parabéns!<br />Missão cumprida</h2>
+          <div className="grid grid-cols-3 gap-3 mt-7">
+            {[[C.lemon, "Star", `+${done.m.stars} estrela${done.m.stars > 1 ? "s" : ""}`], [C.pink, "Puzzle", done.piece ? "Peça nova!" : "Quebra-cabeça"], [C.baby, "Flame", `${streak(p)} dia${streak(p) === 1 ? "" : "s"} seguido${streak(p) === 1 ? "" : "s"}`]].map(([bg, ic, l]) => (
+              <div key={l} className="flex flex-col items-center gap-2"><span className="w-full aspect-square rounded-[22px] grid place-items-center" style={{ background: bg }}><Icon name={ic} size={30} color="#fff" strokeWidth={2.6} /></span><span className="text-[13px]">{l}</span></div>))}
+          </div>
+          {done.levelUp && <p className="mt-5 text-[15px] bg-white/15 rounded-2xl py-2.5">Você subiu para o nível {level}!</p>}
+          <Btn variant="lime" className="w-full mt-6" onClick={() => setDone(null)}>Continuar</Btn>
+        </div>}
+      </Modal>
+    </div>
+  );
+};
+
+// =====================================================================
+// RECADOS (pais ⇄ psicóloga)
+// =====================================================================
+const Thread = ({ p, me, update, toast }) => {
+  const [txt, setTxt] = useState("");
+  const send = e => {
+    e.preventDefault(); const t = txt.trim(); if (!t) return;
+    update(p.id, q => ({ ...q, msgs: [...q.msgs, { from: me, date: dk(TODAY), text: t }] }));
+    setTxt(""); toast(me === "pais" ? "Recado enviado para a psicóloga." : "Recado enviado para a família.", "Send");
+  };
+  return (
+    <div>
+      <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+        {p.msgs.length === 0 && <p className="text-sm text-ink/60">Nenhum recado ainda.</p>}
+        {p.msgs.map((m, i) => (
+          <div key={i} className={`flex ${m.from === me ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] rounded-[22px] px-4 py-3 text-[14px] ${m.from === "psi" ? "bg-violet text-white" : "bg-pink"}`}>
+              <p className={`text-[11px] ${m.from === "psi" ? "text-white/75" : "text-ink/60"}`}>{m.from === "psi" ? CLINIC_CONFIG.psychologistName : `Família de ${p.name}`} · {ddmm(fromKey(m.date))}</p>
+              <p className="mt-0.5">{m.text}</p>
+            </div>
+          </div>))}
+      </div>
+      <form onSubmit={send} className="mt-4 flex gap-2">
+        <label className="flex-1"><span className="sr-only">Escrever recado</span><input value={txt} onChange={e => setTxt(e.target.value)} placeholder={me === "pais" ? "Conte como foi a semana…" : "Escreva uma orientação para a família…"} className={inputCls} /></label>
+        <button type="submit" aria-label="Enviar recado" className="w-12 h-12 shrink-0 rounded-full bg-violet hover:bg-violet-dark text-white grid place-items-center"><Icon name="Send" size={18} /></button>
+      </form>
+    </div>
+  );
+};
+
+// =====================================================================
+// VISÃO DOS PAIS
+// =====================================================================
+const ParentView = ({ p, update, toast }) => {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(TODAY, i - 6));
+  const week = rangeStats(p, 7), prev = rangeStats(p, 7, 7), st = streak(p), diff = week.pct - prev.pct;
+  const toConfirm = days.reduce((s, d) => s + activeOn(p, d).filter(m => { const e = entry(p, d, m.id); return e?.done && !e.parentOk; }).length, 0);
+  const cell = (d, m) => {
+    const k = dk(d), e = entry(p, d, m.id);
+    update(p.id, q => {
+      const day = { ...(q.log[k] || {}) };
+      if (!e) day[m.id] = { done: true, by: "pais", feeling: null, parentOk: true, stars: m.stars };
+      else if (!e.parentOk) day[m.id] = { ...e, parentOk: true };
+      else if (e.by === "pais") delete day[m.id];
+      else day[m.id] = { ...e, parentOk: false };
+      return { ...q, log: { ...q.log, [k]: day } };
+    });
+    toast(!e ? "Marcado: fizeram juntos." : !e.parentOk ? "Missão confirmada por vocês." : "Marcação desfeita.", !e || !e.parentOk ? "CheckCircle2" : "RotateCcw", !e || !e.parentOk ? C.lime : C.stone);
+  };
+  const confirmAll = () => {
+    update(p.id, q => { const log = { ...q.log }; days.forEach(d => { const k = dk(d); if (!log[k]) return; const day = { ...log[k] }; Object.keys(day).forEach(id => { if (day[id].done) day[id] = { ...day[id], parentOk: true }; }); log[k] = day; }); return { ...q, log }; });
+    toast("Todas as missões da semana foram confirmadas.", "CheckCheck");
+  };
+  const moodCount = {}; days.forEach(d => { const m = p.moods[dk(d)]; if (m) moodCount[m] = (moodCount[m] || 0) + 1; });
+  const topMood = Object.entries(moodCount).sort((a, b) => b[1] - a[1])[0];
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
+      <div className="flex items-center gap-4 flex-wrap">
+        <EditableAvatar p={p} size={72} update={update} toast={toast} />
+        <div><h1 className="text-[clamp(2rem,4.5vw,2.8rem)] leading-tight font-normal">Missões do {p.name}</h1><p className="text-ink/60">Acompanhe as tarefas de casa combinadas na terapia e ajude quando precisar.</p></div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+        <Stat label="Missões na semana" value={`${week.done}/${week.total}`} sub={`${week.pct}% concluídas`} />
+        <Stat label="Vs. semana anterior" value={`${diff >= 0 ? "+" : ""}${diff}`} sub={`pontos · ${prev.pct}% → ${week.pct}%`} bg={diff >= 0 ? C.lime : C.pink} />
+        <Stat label="Dias seguidos" value={st} sub="com ao menos uma missão" />
+        <Card className="p-4 sm:p-5 flex flex-col justify-between min-h-[132px]" style={{ background: C.stone }}>
+          <p className="text-[13px] font-medium text-ink/70">Humor mais registrado</p>
+          {topMood ? <div className="flex items-center gap-3"><MoodTile kind={topMood[0]} size={48} /><span className="text-[19px] leading-tight">{moodOf(topMood[0]).label}</span></div> : <p className="text-ink/60 text-sm">Sem registros</p>}
+        </Card>
+      </div>
+
+      <Card className="bg-white p-5 sm:p-6 mt-6">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div><h2 className="text-[26px] font-normal">Semana em casa</h2><p className="text-[14px] text-ink/60">Toque num quadradinho para confirmar ou marcar que fizeram juntos.</p></div>
+          {toConfirm > 0 && <Btn variant="lime" onClick={confirmAll}><Icon name="CheckCheck" size={18} /> Confirmar {toConfirm} pendente{toConfirm > 1 ? "s" : ""}</Btn>}
+        </div>
+        <div className="overflow-x-auto mt-5 -mx-1 px-1">
+          <table className="w-full min-w-[600px] border-separate" style={{ borderSpacing: "6px" }}>
+            <thead><tr><th className="text-left text-[12px] font-normal text-ink/60 w-[32%]">Missão</th>
+              {days.map(d => <th key={dk(d)} className={`text-[12px] font-normal ${dk(d) === dk(TODAY) ? "text-violet" : "text-ink/60"}`}>{WD[d.getDay()]}<span className="block text-[17px] text-ink">{d.getDate()}</span></th>)}</tr></thead>
+            <tbody>
+              {p.missions.map(m => (
+                <tr key={m.id}>
+                  <td className="align-middle"><div className="flex items-center gap-2.5"><IconTile art={m.art} color={CATS[m.cat].tile} size={38} /><p className="text-[14px] font-medium leading-tight">{m.title}</p></div></td>
+                  {days.map(d => {
+                    const on = m.days.includes(d.getDay()) && m.start <= dk(d), e = entry(p, d, m.id);
+                    if (!on) return <td key={dk(d)}><div className="w-full max-w-[56px] mx-auto aspect-square rounded-[14px] border-[1.5px] border-dashed border-stone" title="Sem missão neste dia" /></td>;
+                    const s = e?.done ? (e.parentOk ? "ok" : "done") : (dk(d) === dk(TODAY) ? "today" : "miss");
+                    const lbl = { ok: "Feito e confirmado", done: "Feito pela criança — toque para confirmar", today: "Pendente hoje — toque se fizeram juntos", miss: "Não realizado — toque se fizeram juntos" }[s];
+                    return <td key={dk(d)}><button onClick={() => cell(d, m)} title={lbl} aria-label={`${m.title}, ${fmtDay(d)}: ${lbl}`} className="relative block w-full max-w-[56px] mx-auto aspect-square rounded-[14px] grid place-items-center transition hover:scale-105"
+                      style={{ background: s === "ok" ? C.lime : s === "today" ? "#fff" : s === "miss" ? C.soft : "transparent", border: s === "today" ? `1.5px solid ${C.violet}` : "none" }}>
+                      {s === "ok" && <Icon name="CheckCheck" size={22} strokeWidth={2.6} />}
+                      {s === "done" && <><span className="absolute inset-0"><MoodTileFill kind={e.feeling || "tranquilo"} /></span><span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-violet border-2 border-white" /></>}
+                      {s === "today" && <Icon name="Clock" size={18} color={C.violet} />}
+                      {s === "miss" && <span className="w-1/3 h-[3px] rounded-full bg-[#B9B5B0]" />}
+                    </button></td>;
+                  })}
+                </tr>))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3 text-[12px] text-ink/70">
+          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-lime" />Feito e confirmado</span>
+          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-lemon relative"><span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet" /></span>Feito pela criança (carinha = como se sentiu)</span>
+          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-white border-[1.5px] border-violet" />Pendente hoje</span>
+          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-stone-soft" />Não realizado</span>
+        </div>
+      </Card>
+
+      <div className="grid lg:grid-cols-2 gap-6 mt-6">
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Como ajudar em cada missão</h2>
+          <div className="space-y-3 mt-4">
+            {p.missions.map(m => (
+              <Card key={m.id} className="p-4 flex gap-3" style={{ background: CATS[m.cat].soft }}>
+                <IconTile art={m.art} color={CATS[m.cat].tile} size={48} />
+                <div><p className="font-medium">{m.title} <span className="text-[12px] font-normal text-ink/60">· {m.days.length === 7 ? "todos os dias" : m.days.map(x => WD[x]).join(", ")}</span></p><p className="text-[14px] mt-1">{m.tip}</p></div>
+              </Card>))}
+          </div>
+        </Card>
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Recados com a psicóloga</h2>
+          <p className="text-[14px] text-ink/60 mb-4">Conte conquistas e dificuldades da semana. A psicóloga lê antes da sessão.</p>
+          <Thread p={p} me="pais" update={update} toast={toast} />
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// =====================================================================
+// VISÃO DA PSICÓLOGA
+// =====================================================================
+const blankForm = () => ({ title: "", cat: "Emoções", art: "roda", stars: 1, kid: "", tip: "", days: [...ALL] });
+const MissionForm = ({ onAdd }) => {
+  const [f, setF] = useState(blankForm());
+  const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  const fromTpl = t => { const x = pick(t); if (x) setF(s => ({ ...s, ...x })); };
+  const ok = f.title.trim() && f.kid.trim() && f.days.length;
+  const submit = e => { e.preventDefault(); if (!ok) return; onAdd(f); setF(blankForm()); };
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Começar de um modelo</span>
+        <select className={inputCls} value="" onChange={e => fromTpl(e.target.value)}><option value="">Escolher da biblioteca…</option>{LIBRARY.map(x => <option key={x.title}>{x.title}</option>)}</select></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Nome da missão *</span><input className={inputCls} value={f.title} onChange={e => set("title", e.target.value)} /></label>
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Categoria</span><div className="flex flex-wrap gap-2">{Object.keys(CATS).map(c => <Chip key={c} on={f.cat === c} onClick={() => set("cat", c)}>{c}</Chip>)}</div></div>
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Ícone</span><div className="flex flex-wrap gap-2">{Object.keys(ART_ICON).map(a => (
+        <button type="button" key={a} aria-pressed={f.art === a} aria-label={a} onClick={() => set("art", a)} className={`rounded-[22px] p-0.5 ${f.art === a ? "ring-2 ring-violet" : ""}`}><IconTile art={a} color={f.art === a ? CATS[f.cat].tile : C.stone} size={46} /></button>))}</div></div>
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Recompensa</span><div className="flex gap-2">{[1,2,3].map(n => <Chip key={n} on={f.stars === n} onClick={() => set("stars", n)}>{n} estrela{n > 1 ? "s" : ""}</Chip>)}</div></div>
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Dias da semana *</span>
+        <div className="flex gap-1.5 flex-wrap">{WD.map((w, i) => { const on = f.days.includes(i); return <Chip key={w} on={on} className="!px-0 w-12" onClick={() => set("days", on ? f.days.filter(x => x !== i) : [...f.days, i].sort())}>{w}</Chip>; })}</div></div>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">O que a criança vê *</span><textarea rows="2" className={`${inputCls} py-3`} value={f.kid} onChange={e => set("kid", e.target.value)} /></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Orientação para os pais</span><textarea rows="2" className={`${inputCls} py-3`} value={f.tip} onChange={e => set("tip", e.target.value)} /></label>
+      <Btn variant="lime" type="submit" className="w-full" disabled={!ok}>Atribuir missão</Btn>
+    </form>
+  );
+};
+
+const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiPhoto, admin }) => {
+  const p = patients.find(x => x.id === selId) || patients[0];
+  const [adding, setAdding] = useState(false);
+  const [rm, setRm] = useState(null);
+  const [newPat, setNewPat] = useState(false);
+  const createPatient = async d => { const n = await admin.createPatient(d); if (n) { setNewPat(false); setSelId(n.id); } };
+  const head = (
+    <div className="flex items-center gap-4"><EditablePsychPhoto photo={psiPhoto} setPhoto={setPsiPhoto} size={64} toast={toast} /><div><p className="text-[13px] text-ink/60">{CLINIC_CONFIG.psychologistName} · {CLINIC_CONFIG.crp}</p><h1 className="text-[28px] font-normal">Meus pacientes</h1></div></div>);
+  const newPatModal = admin && admin.createPatient && <Modal open={newPat} onClose={() => setNewPat(false)} title="Novo paciente"><NewPatientForm onCreate={createPatient} /></Modal>;
+  if (!p) return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
+      {head}
+      <Card className="bg-white p-8 sm:p-12 mt-8 text-center">
+        <div className="w-40 mx-auto"><Mascot mood="acolhedor" size="100%" /></div>
+        <h2 className="text-[32px] font-normal mt-4">Vamos começar?</h2>
+        <p className="text-ink/60 mt-2 max-w-md mx-auto">Cadastre o primeiro paciente. Você recebe um código para enviar à família, que cria a conta e conecta a criança.</p>
+        {admin && admin.createPatient && <Btn variant="lime" className="mt-6" onClick={() => setNewPat(true)}><Icon name="UserPlus" size={18} /> Cadastrar paciente</Btn>}
+      </Card>
+      {newPatModal}
+    </div>);
+  const days14 = Array.from({ length: 14 }, (_, i) => addDays(TODAY, i - 13));
+  const s7 = rangeStats(p, 7), s14 = rangeStats(p, 14), prev = rangeStats(p, 7, 7);
+  const feel = {}; let feelN = 0, doneN = 0, confN = 0;
+  Object.values(p.log).forEach(day => Object.values(day).forEach(e => { if (e.done) { doneN++; if (e.parentOk) confN++; if (e.feeling) { feel[e.feeling] = (feel[e.feeling] || 0) + 1; feelN++; } } }));
+  const conf = doneN ? Math.round(confN / doneN * 100) : 0;
+  const add = f => { update(p.id, q => ({ ...q, missions: [...q.missions, { ...f, id: uid(), start: dk(TODAY) }] })); setAdding(false); toast(`Missão "${f.title}" enviada para ${p.name}.`, "Send"); };
+  const remove = id => { update(p.id, q => ({ ...q, missions: q.missions.filter(m => m.id !== id) })); setRm(null); toast("Missão encerrada. O histórico foi mantido.", "Archive", C.stone); };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        {head}
+        <div className="flex gap-2 flex-wrap">
+          {admin && admin.createPatient && <Btn variant="outline" onClick={() => setNewPat(true)}><Icon name="UserPlus" size={18} /> Novo paciente</Btn>}
+          <Btn onClick={() => setAdding(true)}><Icon name="Plus" size={18} /> Nova missão para {p.name}</Btn>
+        </div>
+      </div>
+      <div className="flex gap-2.5 overflow-x-auto pb-2 mt-4">
+        {patients.map(x => { const s = rangeStats(x, 7); const on = x.id === p.id; return (
+          <button key={x.id} onClick={() => setSelId(x.id)} aria-current={on ? "true" : undefined} className={`shrink-0 flex items-center gap-3 pl-2 pr-4 py-2 rounded-full border-[1.5px] transition ${on ? "bg-violet border-violet text-white" : "bg-white border-violet hover:bg-[#F4F1FF]"}`}>
+            <Avatar p={x} size={40} /><span className="text-left leading-tight"><span className="block font-medium">{x.name}, {x.age}</span><span className={`text-[12px] ${on ? "text-white/80" : "text-ink/60"}`}>{s.pct}% na semana</span></span>
+          </button>); })}
+      </div>
+
+      <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6 mt-6">
+        {/* perfil estilo cartão */}
+        <Card className="bg-white p-6 text-center">
+          <div className="flex justify-center"><EditableAvatar p={p} size={120} update={update} toast={toast} /></div>
+          <h2 className="text-[40px] font-normal leading-tight mt-3">{p.name}</h2>
+          <p className="text-ink/60 text-[14px]">{p.age != null && p.age !== "" ? `${p.age} anos` : "Idade não informada"}{p.guardian ? ` · responsável: ${p.guardian}` : ""}</p>
+          {admin && admin.invite && <InviteBox p={p} admin={admin} />}
+          <div className="grid grid-cols-2 gap-3 mt-6 text-left">
+            <Card className="p-4 min-h-[128px] relative overflow-hidden" style={{ background: C.stone }}>
+              <p className="text-[13px] font-medium text-ink/70">Missões ativas</p><p className="text-[40px] leading-none mt-2">{p.missions.length}</p>
+              <svg viewBox="0 0 60 60" className="absolute -right-3 -bottom-3 w-16 h-16" aria-hidden="true"><path d="M30 6 C50 6 58 22 58 36 C58 52 46 60 30 60 C14 60 2 52 2 36 C2 22 10 6 30 6Z" fill={C.violet} /><circle cx="22" cy="30" r="3" fill={C.ink} /><circle cx="38" cy="30" r="3" fill={C.ink} /></svg>
+            </Card>
+            <Card className="p-4 min-h-[128px] relative overflow-hidden" style={{ background: C.stone }}>
+              <p className="text-[13px] font-medium text-ink/70">Dias seguidos</p><p className="text-[40px] leading-none mt-2">{streak(p)}</p>
+              <svg viewBox="0 0 60 60" className="absolute -right-3 -bottom-3 w-16 h-16" aria-hidden="true"><path d="M30 6 C50 6 58 22 58 36 C58 52 46 60 30 60 C14 60 2 52 2 36 C2 22 10 6 30 6Z" fill={C.hot} /><path d="M20 32 Q24 28 28 32 M34 32 Q38 28 42 32" stroke={C.ink} strokeWidth="2.6" fill="none" strokeLinecap="round" /></svg>
+            </Card>
+          </div>
+          <div className="text-left mt-6">
+            <div className="flex items-baseline justify-between"><p className="text-[15px] text-ink/60">Progresso</p><span className="text-[13px] text-ink/60">{doneN} {doneN === 1 ? "missão" : "missões"} no total</span></div>
+            <div className="mt-2">
+              <PillBar label="Adesão (7 dias)" pct={s7.pct} />
+              <PillBar label="Adesão (14 dias)" pct={s14.pct} />
+              <PillBar label="Confirmadas pelos pais" pct={conf} />
+              <PillBar label="Vs. semana anterior" pct={Math.min(100, Math.abs(s7.pct - prev.pct))} color={s7.pct >= prev.pct ? C.lime : C.pink} />
+            </div>
+            <p className="text-[12px] text-ink/60 mt-2">Semana anterior: {prev.pct}% · esta semana: {s7.pct}% ({s7.pct >= prev.pct ? "subiu" : "caiu"} {Math.abs(s7.pct - prev.pct)} pts).</p>
+          </div>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="p-5 sm:p-6 text-white" style={{ background: C.deep }}>
+            <h2 className="text-[24px] font-normal">Evolução diária</h2>
+            <p className="text-[14px] text-white/70">Missões do dia realizadas nos últimos 14 dias, com o humor que a criança marcou.</p>
+            <div className="grid gap-1 sm:gap-2 mt-5" style={{ gridTemplateColumns: "repeat(14,minmax(0,1fr))" }}>
+              {days14.map(d => { const s = dayStats(p, d); const pct = s.total ? s.done / s.total * 100 : 0; const m = p.moods[dk(d)]; return (
+                <div key={dk(d)} className="flex flex-col items-center gap-1.5" title={`${fmtDay(d)}: ${s.done}/${s.total}`}>
+                  <div className="w-full h-36 rounded-full bg-white/10 flex items-end overflow-hidden">
+                    {s.total ? <div className="w-full rounded-full transition-all duration-500" style={{ height: `${Math.max(pct, 8)}%`, background: pct >= 70 ? C.lime : pct >= 40 ? C.lemon : C.pink }} /> : null}
+                  </div>
+                  <span className={`text-[11px] ${dk(d) === dk(TODAY) ? "text-lime" : "text-white/70"}`}>{d.getDate()}</span>
+                  <span className="w-full max-w-[26px] aspect-square">{m ? <MoodTileFill kind={m} /> : <span className="block w-full h-full rounded-lg bg-white/10" />}</span>
+                </div>); })}
+            </div>
+            <div className="flex flex-wrap gap-4 mt-4 text-[12px] text-white/75">{[[C.lime, "70% ou mais"], [C.lemon, "40 a 69%"], [C.pink, "abaixo de 40%"]].map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: c }} />{l}</span>)}</div>
+          </Card>
+
+          <Card className="bg-white p-5 sm:p-6">
+            <h2 className="text-[24px] font-normal">Missões ativas</h2>
+            <div className="mt-3">
+              {p.missions.length === 0 && <p className="text-sm text-ink/60">Nenhuma missão ativa. Use "Nova missão" para atribuir.</p>}
+              {p.missions.map(m => { let t = 0, dn = 0; days14.forEach(d => { if (m.days.includes(d.getDay()) && m.start <= dk(d)) { t++; if (entry(p, d, m.id)?.done) dn++; } }); const pct = t ? Math.round(dn / t * 100) : 0; return (
+                <div key={m.id} className="flex items-center gap-3 py-3 border-b border-ink/10 last:border-0">
+                  <IconTile art={m.art} color={CATS[m.cat].tile} size={44} />
+                  <div className="flex-1">
+                    <p className="font-medium leading-tight">{m.title}</p>
+                    <p className="text-[12px] text-ink/60 mt-0.5">{t ? `${dn} de ${t} nos últimos 14 dias` : "Começa a contar hoje"} · {m.days.length === 7 ? "diária" : m.days.map(x => WD[x]).join(", ")}</p>
+                  </div>
+                  <span className="text-[13px] font-medium px-3 py-1.5 rounded-full whitespace-nowrap" style={{ background: t ? (pct >= 70 ? C.lime : pct >= 40 ? C.lemon : C.pink) : C.soft }}>{t ? `${pct}%` : "nova"}</span>
+                  {rm === m.id
+                    ? <span className="flex gap-1"><button onClick={() => remove(m.id)} className="min-h-[40px] px-3 rounded-full bg-ink text-white text-[12px]">Encerrar</button><button onClick={() => setRm(null)} aria-label="Cancelar" className="w-10 h-10 rounded-full grid place-items-center hover:bg-base"><Icon name="X" size={16} /></button></span>
+                    : <button onClick={() => setRm(m.id)} aria-label={`Encerrar missão ${m.title}`} className="w-11 h-11 rounded-full grid place-items-center text-ink/50 hover:bg-base"><Icon name="Archive" size={18} /></button>}
+                </div>); })}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6 mt-6">
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Como se sente ao fazer as missões</h2>
+          <p className="text-[14px] text-ink/60">Escolha da criança ao concluir cada missão ({feelN} respostas).</p>
+          <div className="mt-3">
+            {MOODS.map(m => { const pct = feelN ? Math.round((feel[m.id] || 0) / feelN * 100) : 0; return (
+              <div key={m.id} className="flex items-center gap-3"><MoodTile kind={m.id} size={32} /><div className="flex-1"><PillBar label={m.label} pct={pct} color={m.tile} /></div></div>); })}
+          </div>
+        </Card>
+        <Card className="bg-white p-5 sm:p-6">
+          <h2 className="text-[24px] font-normal">Recados com a família</h2>
+          <div className="mt-4"><Thread p={p} me="psi" update={update} toast={toast} /></div>
+        </Card>
+      </div>
+
+      <Modal open={adding} onClose={() => setAdding(false)} title={`Nova missão para ${p.name}`}><MissionForm onAdd={add} /></Modal>
+      {newPatModal}
+    </div>
+  );
+};
+
+// =====================================================================
+// PEÇAS COMPARTILHADAS: novo paciente e convite
+// =====================================================================
+const LOOK_OPTS = {
+  bg: [C.lemon, C.pink, C.baby, C.lime],
+  skin: ["#F6D2B8", "#F2C29B", "#E8B48E", "#C98B62", "#8D5A3B"],
+  hair: ["#2B1A10", "#5B3420", "#16122B", "#C47A2C"],
+  shirt: [C.violet, C.hot, C.lime, C.baby],
+  style: [["short", "Curto"], ["curly", "Cacheado"], ["long", "Comprido"]],
+};
+const DEFAULT_LOOK = { bg: C.lemon, skin: "#F2C29B", hair: "#5B3420", shirt: C.violet, style: "short" };
+const Swatches = ({ label, list, value, onPick }) => (
+  <div><span className="block text-[13px] text-ink/70 mb-1.5">{label}</span>
+    <div className="flex gap-2 flex-wrap">{list.map(c => (
+      <button type="button" key={c} aria-label={`${label} ${c}`} aria-pressed={value === c} onClick={() => onPick(c)}
+        className={`w-11 h-11 rounded-2xl transition ${value === c ? "ring-[3px] ring-violet ring-offset-2" : ""}`} style={{ background: c }} />))}</div></div>
+);
+const NewPatientForm = ({ onCreate }) => {
+  const [f, setF] = useState({ name: "", age: "", guardian: "", look: { ...DEFAULT_LOOK } });
+  const [busy, setBusy] = useState(false);
+  const setLook = (k, v) => setF(s => ({ ...s, look: { ...s.look, [k]: v } }));
+  const ok = f.name.trim().length > 0;
+  const submit = async e => {
+    e.preventDefault(); if (!ok || busy) return;
+    setBusy(true);
+    await onCreate({ name: f.name.trim(), age: f.age ? Number(f.age) : null, guardian: f.guardian.trim(), look: f.look });
+    setBusy(false);
+  };
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <div className="flex justify-center"><KidAvatar look={f.look} size={110} /></div>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Nome da criança *</span><input className={inputCls} value={f.name} maxLength={80} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></label>
+      <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
+        <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Idade</span><input className={inputCls} inputMode="numeric" value={f.age} onChange={e => setF(s => ({ ...s, age: e.target.value.replace(/\D/g, "").slice(0, 2) }))} /></label>
+        <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Responsável</span><input className={inputCls} placeholder="ex.: Mãe e pai" value={f.guardian} onChange={e => setF(s => ({ ...s, guardian: e.target.value }))} /></label>
+      </div>
+      <p className="text-[15px] font-medium pt-1">Avatar (aparece até a família colocar uma foto)</p>
+      <Swatches label="Fundo" list={LOOK_OPTS.bg} value={f.look.bg} onPick={v => setLook("bg", v)} />
+      <Swatches label="Pele" list={LOOK_OPTS.skin} value={f.look.skin} onPick={v => setLook("skin", v)} />
+      <Swatches label="Cabelo" list={LOOK_OPTS.hair} value={f.look.hair} onPick={v => setLook("hair", v)} />
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Tipo de cabelo</span><div className="flex gap-2 flex-wrap">{LOOK_OPTS.style.map(([v, l]) => <Chip key={v} on={f.look.style === v} onClick={() => setLook("style", v)}>{l}</Chip>)}</div></div>
+      <Swatches label="Camiseta" list={LOOK_OPTS.shirt} value={f.look.shirt} onPick={v => setLook("shirt", v)} />
+      <Btn variant="lime" type="submit" className="w-full" disabled={!ok || busy}>{busy ? "Salvando…" : "Cadastrar paciente"}</Btn>
+    </form>
+  );
+};
+const fmtCode = c => c ? `${c.slice(0, 5)}-${c.slice(5)}` : "";
+const copyText = async (txt, okMsg) => {
+  try { await navigator.clipboard.writeText(txt); bus.toast(okMsg, "Copy", C.lime); }
+  catch (e) { bus.toast("Não consegui copiar. Selecione o texto e copie manualmente.", "AlertCircle", C.pink); }
+};
+const InviteBox = ({ p, admin }) => {
+  const [confirm, setConfirm] = useState(false);
+  const link = CLINIC_CONFIG.downloadUrl || (IS_NATIVE ? "" : location.origin + location.pathname);
+  const msg = `Olá! Para acompanhar as missões de ${p.name} no app ${CLINIC_CONFIG.appName}, ${link ? `baixe o app em ${link}, ` : "abra o app, "}crie sua conta e use o código ${fmtCode(p.invite)}.`;
+  return (
+    <Card className="mt-5 p-4 text-left" style={{ background: "#F4F1FF" }}>
+      <div className="flex items-start justify-between gap-2">
+        <div><p className="text-[13px] text-ink/70">Código para a família entrar</p>
+          <p className="text-[26px] tracking-[.08em] font-medium mt-0.5 select-all">{fmtCode(p.invite)}</p>
+          <p className="text-[12px] text-ink/60">{p.families ? `${p.families} responsáve${p.families > 1 ? "is conectados" : "l conectado"}` : "Nenhum responsável conectado ainda"}</p></div>
+        <Icon name="KeyRound" size={22} color={C.violet} />
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <Btn variant="violet" className="!min-h-[40px] !px-4 text-[14px]" onClick={() => copyText(msg, "Convite copiado. Cole no WhatsApp da família.")}><Icon name="Copy" size={16} /> Copiar convite</Btn>
+        {confirm
+          ? <><Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" onClick={async () => { setConfirm(false); await admin.regenerate(p.id); }}>Sim, gerar novo</Btn><button className="text-[13px] underline min-h-[40px] px-2" onClick={() => setConfirm(false)}>cancelar</button></>
+          : <Btn variant="outline" className="!min-h-[40px] !px-4 text-[14px]" onClick={() => setConfirm(true)}><Icon name="RotateCcw" size={16} /> Novo código</Btn>}
+      </div>
+      {confirm && <p className="text-[12px] text-ink/70 mt-2">O código atual deixa de valer para novos cadastros. Quem já entrou continua conectado.</p>}
+    </Card>
+  );
+};
+
+// =====================================================================
+// CASCA DO APP (cabeçalho, perfis e visões) — usada no modo demonstração e no online
+// =====================================================================
+const bus = { toast: () => {} };
+const ROLES = [
+  { id: "crianca", label: "Criança", icon: "Gamepad2" },
+  { id: "pais", label: "Pais", icon: "Users" },
+  { id: "psi", label: "Psicóloga", icon: "ClipboardList" },
+];
+const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "pais", "psi"], footer, headerRight, admin }) => {
+  const avail = ROLES.filter(r => roles.includes(r.id));
+  const [role, setRole] = useState(() => { const h = location.hash.slice(1); return avail.some(r => r.id === h) ? h : avail[0].id; });
+  const [pid, setPid] = useState(patients[0] && patients[0].id);
+  const [toasts, setToasts] = useState([]);
+  const [burst, setBurst] = useState(0);
+  const toast = (text, icon, color) => { const id = Date.now() + Math.random(); setToasts(t => [...t, { id, text, icon, color }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3600); };
+  bus.toast = toast;
+  useEffect(() => { if (patients.length && !patients.some(x => x.id === pid)) setPid(patients[0].id); }, [patients, pid]);
+  const celebrate = () => { setBurst(Date.now()); setTimeout(() => setBurst(0), 1300); };
+  const go = r => { setRole(r); try { history.replaceState(null, "", "#" + r); } catch (e) {} window.scrollTo({ top: 0 }); };
+  const p = patients.find(x => x.id === pid) || patients[0];
+  const dark = role === "crianca";
+
+  return (
+    <>
+      <header className={`sticky top-0 z-40 ${dark ? "bg-violet text-white" : "bg-base/90 backdrop-blur"}`}>
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[68px] py-2.5 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5"><Logo /><span className="text-[17px] font-medium hidden sm:inline">{CLINIC_CONFIG.appName}</span></div>
+          {avail.length > 1 && (
+            <div className={`flex rounded-full p-1 ${dark ? "bg-white/15" : "bg-white"}`} role="tablist" aria-label="Perfil">
+              {avail.map(r => { const on = role === r.id; return (
+                <button key={r.id} role="tab" aria-selected={on} onClick={() => go(r.id)} className={`min-h-[40px] px-3.5 sm:px-4 rounded-full text-[14px] font-medium flex items-center gap-1.5 transition ${on ? (dark ? "bg-lime text-ink" : "bg-violet text-white") : dark ? "text-white/85 hover:text-white" : "text-ink/70 hover:text-ink"}`}>
+                  <Icon name={r.icon} size={16} />{r.label}</button>); })}
+            </div>)}
+          <div className="flex items-center gap-2">
+            {role !== "psi" && patients.length > 1 && (
+              <label className={`flex items-center gap-2 text-[13px] ${dark ? "text-white/80" : "text-ink/60"}`}>Criança
+                <select value={p ? p.id : ""} onChange={e => setPid(e.target.value)} className={`min-h-[40px] rounded-full px-3 text-[14px] font-medium border-[1.5px] ${dark ? "bg-transparent text-white border-white/40" : "bg-white text-ink border-violet"}`}>
+                  {patients.map(x => <option key={x.id} value={x.id} className="text-ink">{x.name}</option>)}
+                </select></label>)}
+            {headerRight && headerRight(dark)}
+          </div>
+        </div>
+      </header>
+
+      {role === "crianca" && p && <ChildView key={p.id} p={p} update={update} toast={toast} celebrate={celebrate} />}
+      {role === "pais" && p && <ParentView key={p.id} p={p} update={update} toast={toast} />}
+      {role === "psi" && <PsychView patients={patients} update={update} toast={toast} selId={pid} setSelId={setPid} psiPhoto={psiPhoto} setPsiPhoto={setPsiPhoto} admin={admin} />}
+
+      <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-[12px] text-ink/60 flex flex-wrap gap-3 items-center justify-between">{footer}</footer>
+      <Confetti burstId={burst} />
+      <Toasts items={toasts} />
+    </>
+  );
+};
+
+// =====================================================================
+// MODO DEMONSTRAÇÃO (sem banco configurado): dados fictícios neste navegador
+// =====================================================================
+const STORE = "missoes-florescer-v2";
+const loadDemo = () => { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.patients)) return s.patients; } catch (e) {} return buildSeed(); };
+const DemoApp = () => {
+  const [patients, setPatients] = useState(loadDemo);
+  const [psiPhoto, setPsiPhoto] = useState(() => { try { return localStorage.getItem(STORE + "-psi-foto") || null; } catch (e) { return null; } });
+  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ patients })); } catch (e) {} }, [patients]);
+  useEffect(() => { try { psiPhoto ? localStorage.setItem(STORE + "-psi-foto", psiPhoto) : localStorage.removeItem(STORE + "-psi-foto"); } catch (e) {} }, [psiPhoto]);
+  const update = (id, fn) => setPatients(ps => ps.map(p => p.id === id ? fn(p) : p));
+  const admin = { createPatient: async d => { const n = { ...d, id: uid(), missions: [], log: {}, moods: {}, msgs: [] }; setPatients(ps => [...ps, n]); bus.toast(`${d.name} cadastrado!`, "UserPlus", C.lime); return n; } };
+  return <Shell patients={patients} update={update} psiPhoto={psiPhoto} setPsiPhoto={setPsiPhoto} admin={admin}
+    footer={<><span>Modo demonstração: pacientes e registros fictícios, salvos só neste navegador.</span><button onClick={() => { setPatients(buildSeed()); bus.toast("Demonstração reiniciada.", "RotateCcw", C.stone); }} className="underline min-h-[44px]">Reiniciar demonstração</button></>} />;
+};
+
+// =====================================================================
+// MODO ONLINE (Supabase): login, sincronização e tempo real
+// =====================================================================
+const SB_CFG = window.MISSOES_CONFIG || {};
+const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const ONLINE = !!(window.supabase && SB_CFG.supabaseUrl && SB_CFG.supabaseAnonKey);
+const sb = ONLINE ? window.supabase.createClient(SB_CFG.supabaseUrl, SB_CFG.supabaseAnonKey) : null;
+const ERR_PT = {
+  invalid_code: "Código não encontrado. Confira com a psicóloga.",
+  psi_cannot_join: "Esta conta é de psicóloga e não pode entrar como família.",
+  "Invalid login credentials": "E-mail ou senha incorretos.",
+  "Email not confirmed": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
+  "User already registered": "Este e-mail já tem conta. Use \"Entrar\".",
+  "Token has expired or is invalid": "Código inválido ou vencido. Peça um novo.",
+  "Email rate limit exceeded": "Muitos e-mails enviados. Espere alguns minutos e tente de novo.",
+  "Failed to fetch": "Sem conexão com a internet.",
+};
+const errMsg = e => { const m = (e && (e.message || e.error_description)) || String(e); const k = Object.keys(ERR_PT).find(k => m.includes(k)); return k ? ERR_PT[k] : m; };
+const fetchAll = async make => { let out = [], from = 0; for (;;) { const { data, error } = await make().range(from, from + 999); if (error) throw error; out = out.concat(data || []); if (!data || data.length < 1000) return out; from += 1000; } };
+const urlCache = {};
+const signedUrls = async paths => {
+  const need = paths.filter(pth => pth && !(urlCache[pth] && urlCache[pth].exp > Date.now()));
+  if (need.length) {
+    const { data } = await sb.storage.from("fotos").createSignedUrls(need, 3600);
+    (data || []).forEach(d => { if (d.signedUrl) urlCache[d.path] = { url: d.signedUrl, exp: Date.now() + 50 * 60 * 1000 }; });
+  }
+  const out = {}; paths.forEach(pth => { if (pth && urlCache[pth]) out[pth] = urlCache[pth].url; }); return out;
+};
+const dataUrlToBlob = async u => (await fetch(u)).blob();
+
+async function loadAll(userId) {
+  const { data: prof, error: e1 } = await sb.from("profiles").select("*").eq("id", userId).single();
+  if (e1) throw e1;
+  const { data: pats, error: e2 } = await sb.from("patients").select("*").order("created_at");
+  if (e2) throw e2;
+  const ids = pats.map(x => x.id);
+  const since = dk(addDays(TODAY, -90));
+  let ms = [], lg = [], md = [], msg = [], fl = [], before = [];
+  if (ids.length) {
+    [ms, lg, md, msg, fl, before] = await Promise.all([
+      fetchAll(() => sb.from("missions").select("*").in("patient_id", ids).eq("active", true).order("created_at")),
+      fetchAll(() => sb.from("logs").select("*").in("patient_id", ids).gte("day", since).order("day")),
+      fetchAll(() => sb.from("moods").select("*").in("patient_id", ids).gte("day", since).order("day")),
+      fetchAll(() => sb.from("messages").select("*").in("patient_id", ids).order("created_at")),
+      prof.role === "psi" ? fetchAll(() => sb.from("family_links").select("patient_id").in("patient_id", ids)) : Promise.resolve([]),
+      sb.rpc("stars_before", { since }).then(r => { if (r.error) throw r.error; return r.data || []; }),
+    ]);
+  }
+  const urls = await signedUrls([...pats.map(x => x.photo_path), prof.photo_path]);
+  const byP = {};
+  pats.forEach(x => { byP[x.id] = { id: x.id, name: x.name, age: x.age, guardian: x.guardian || "", look: { ...DEFAULT_LOOK, ...(x.look || {}) },
+    photo: urls[x.photo_path] || null, invite: x.invite_code, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [] }; });
+  ms.forEach(m => byP[m.patient_id] && byP[m.patient_id].missions.push({ id: m.id, title: m.title, cat: m.cat, art: m.art, stars: m.stars, kid: m.kid, tip: m.tip, days: m.days, start: m.start }));
+  lg.forEach(l => { const q = byP[l.patient_id]; if (!q) return; (q.log[l.day] = q.log[l.day] || {})[l.mission_id] = { done: l.done, by: l.done_by, feeling: l.feeling, parentOk: l.parent_ok, stars: l.stars }; });
+  md.forEach(m => { if (byP[m.patient_id]) byP[m.patient_id].moods[m.day] = m.mood; });
+  msg.forEach(m => byP[m.patient_id] && byP[m.patient_id].msgs.push({ id: m.id, from: m.sender, date: dk(new Date(m.created_at)), text: m.body }));
+  fl.forEach(f => { if (byP[f.patient_id]) byP[f.patient_id].families++; });
+  before.forEach(b => { if (byP[b.patient_id]) byP[b.patient_id].starsBefore = Number(b.stars) || 0; });
+  return { profile: { ...prof, photo: urls[prof.photo_path] || null }, patients: pats.map(x => byP[x.id]) };
+}
+
+// envia ao banco só o que mudou entre a versão antiga (o) e a nova (n) do paciente
+async function syncPatient(o, n) {
+  const jobs = [];
+  const run = q => jobs.push(Promise.resolve(q).then(r => { if (r && r.error) throw r.error; return r; }));
+  // missões realizadas
+  const ups = [];
+  new Set([...Object.keys(o.log), ...Object.keys(n.log)]).forEach(day => {
+    const a = o.log[day] || {}, b = n.log[day] || {};
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(mid => {
+      if (b[mid] && JSON.stringify(a[mid]) !== JSON.stringify(b[mid])) ups.push({ mission_id: mid, day, patient_id: n.id, done: true, done_by: b[mid].by || "crianca", feeling: b[mid].feeling || null, parent_ok: !!b[mid].parentOk, stars: b[mid].stars || 1, updated_at: new Date().toISOString() });
+      else if (!b[mid] && a[mid]) run(sb.from("logs").delete().eq("mission_id", mid).eq("day", day));
+    });
+  });
+  if (ups.length) run(sb.from("logs").upsert(ups));
+  // humor
+  new Set([...Object.keys(o.moods), ...Object.keys(n.moods)]).forEach(day => {
+    if (n.moods[day] && n.moods[day] !== o.moods[day]) run(sb.from("moods").upsert({ patient_id: n.id, day, mood: n.moods[day], updated_at: new Date().toISOString() }));
+    else if (!n.moods[day] && o.moods[day]) run(sb.from("moods").delete().eq("patient_id", n.id).eq("day", day));
+  });
+  // recados novos
+  const newMsgs = n.msgs.slice(o.msgs.length);
+  if (newMsgs.length) run(sb.from("messages").insert(newMsgs.map(m => ({ patient_id: n.id, sender: m.from, body: m.text }))));
+  // missões novas / encerradas
+  const oldIds = new Set(o.missions.map(m => m.id)), newIds = new Set(n.missions.map(m => m.id));
+  const added = n.missions.filter(m => !oldIds.has(m.id));
+  if (added.length) run(sb.from("missions").insert(added.map(m => ({ id: m.id, patient_id: n.id, title: m.title, cat: m.cat, art: m.art, stars: m.stars, kid: m.kid, tip: m.tip || "", days: m.days, start: m.start }))));
+  o.missions.filter(m => !newIds.has(m.id)).forEach(m => run(sb.from("missions").update({ active: false }).eq("id", m.id)));
+  // foto
+  if (n.photo !== o.photo) {
+    const path = `patients/${n.id}.jpg`;
+    if (n.photo && n.photo.startsWith("data:")) {
+      run((async () => {
+        const up = await sb.storage.from("fotos").upload(path, await dataUrlToBlob(n.photo), { upsert: true, contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        delete urlCache[path];
+        return sb.rpc("set_patient_photo", { p: n.id, path });
+      })());
+    } else if (!n.photo) {
+      run((async () => { await sb.storage.from("fotos").remove([path]); delete urlCache[path]; return sb.rpc("set_patient_photo", { p: n.id, path: null }); })());
+    }
+  }
+  await Promise.all(jobs);
+}
+
+const Field = ({ label, ...p }) => (<label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">{label}</span><input className={inputCls} {...p} /></label>);
+
+// tela de entrada no estilo da referência: metade amarela com a Pipoca gigante
+const AuthLayout = ({ mood = "calmo", title, children }) => (
+  <div className="min-h-screen md:grid md:grid-cols-2">
+    <div className="relative bg-lemon overflow-hidden h-[38vh] min-h-[230px] md:h-auto md:min-h-screen">
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-[-18%] w-[105%] max-w-[420px] md:max-w-[640px] md:w-[88%] md:bottom-[-10%]"><Mascot mood={mood} size="100%" /></div>
+      <div className="absolute z-10 top-5 left-5 flex items-center gap-2.5 bg-lemon/80 rounded-full pr-3"><Logo /><span className="text-[17px] font-medium">{CLINIC_CONFIG.appName}</span></div>
+      <Sparkle size={30} color={C.violet} className="absolute right-[14%] top-[18%] twinkle" /><Sparkle size={18} color={C.violet} className="absolute left-[16%] top-[34%] twinkle" style={{ animationDelay: "-1.2s" }} />
+    </div>
+    <div className="relative bg-base -mt-10 md:mt-0 rounded-t-[40px] md:rounded-none flex items-center justify-center px-5 py-10">
+      <div className="w-full max-w-sm fade-in">
+        <h1 className="text-[44px] leading-tight font-normal text-center">{title}</h1>
+        {children}
+      </div>
+    </div>
+  </div>
+);
+
+const AuthScreen = ({ recovery, onRecovered }) => {
+  const [mode, setMode] = useState(recovery ? "recovery" : "login");
+  const [f, setF] = useState({ name: "", email: "", pass: "", code: "", agree: false });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [info, setInfo] = useState("");
+  const set = k => e => setF(s => ({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const goto = m => { setMode(m); setErr(""); setInfo(""); };
+  const redirect = IS_NATIVE ? undefined : location.origin + location.pathname;
+  const email = f.email.trim(), code = f.code.replace(/\D/g, "");
+  const submit = async e => {
+    e.preventDefault(); setErr(""); setInfo(""); setBusy(true);
+    try {
+      if (mode === "login") { const { error } = await sb.auth.signInWithPassword({ email, password: f.pass }); if (error) throw error; }
+      if (mode === "signup") {
+        if (f.pass.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        if (!f.agree) throw new Error("Para criar a conta, é preciso aceitar o uso dos dados.");
+        const { data, error } = await sb.auth.signUp({ email, password: f.pass, options: { data: { name: f.name.trim() }, emailRedirectTo: redirect } });
+        if (error) throw error;
+        if (!data.session) { setMode("verify"); setInfo("Conta criada! Enviamos um código para o seu e-mail. Digite abaixo para confirmar."); }
+      }
+      if (mode === "verify") {
+        const { error } = await sb.auth.verifyOtp({ email, token: code, type: "signup" }); if (error) throw error;
+      }
+      if (mode === "forgot") {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect }); if (error) throw error;
+        setMode("reset"); setInfo("Se o e-mail tiver conta, enviamos um código. Digite o código e a nova senha.");
+      }
+      if (mode === "reset") {
+        if (f.pass.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        const v = await sb.auth.verifyOtp({ email, token: code, type: "recovery" }); if (v.error) throw v.error;
+        const { error } = await sb.auth.updateUser({ password: f.pass }); if (error) throw error;
+        bus.toast("Senha atualizada!", "Check", C.lime);
+      }
+      if (mode === "recovery") {
+        if (f.pass.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        const { error } = await sb.auth.updateUser({ password: f.pass }); if (error) throw error; onRecovered();
+      }
+    } catch (x) { setErr(errMsg(x)); }
+    setBusy(false);
+  };
+  const title = { login: "Entrar", signup: "Criar conta", verify: "Confirmar e-mail", forgot: "Nova senha", reset: "Nova senha", recovery: "Nova senha" }[mode];
+  const btn = { login: "Entrar", signup: "Criar conta", verify: "Confirmar", forgot: "Enviar código", reset: "Salvar nova senha", recovery: "Salvar nova senha" }[mode];
+  const needsCode = mode === "verify" || mode === "reset";
+  return (
+    <AuthLayout title={title} mood={mode === "signup" ? "acolhedor" : needsCode ? "curioso" : "calmo"}>
+      <form onSubmit={submit} className="space-y-3 mt-6">
+        {mode === "signup" && <Field label="Seu nome" autoComplete="name" value={f.name} onChange={set("name")} required />}
+        {mode !== "recovery" && <Field label="E-mail" type="email" autoComplete="email" value={f.email} onChange={set("email")} required readOnly={needsCode} />}
+        {needsCode && <Field label="Código que chegou no e-mail" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={f.code} onChange={set("code")} required />}
+        {(mode === "login" || mode === "signup" || mode === "reset" || mode === "recovery") && <Field label={mode === "login" ? "Senha" : mode === "signup" ? "Senha (mín. 8 caracteres)" : "Nova senha (mín. 8 caracteres)"} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.pass} onChange={set("pass")} required />}
+        {mode === "signup" && (
+          <label className="flex gap-3 items-start text-[13px] text-ink/80 pt-1 cursor-pointer">
+            <input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-0.5 w-5 h-5 accent-[#7B5CF5] shrink-0" />
+            <span>Sou responsável pela criança e autorizo o uso dos dados registrados no app para o acompanhamento terapêutico{CLINIC_CONFIG.privacyUrl ? <>, conforme a <a href={CLINIC_CONFIG.privacyUrl} target="_blank" rel="noopener" className="underline">Política de Privacidade</a></> : ""}.</span>
+          </label>)}
+        {err && <p role="alert" className="text-[14px] bg-pink rounded-2xl px-4 py-3">{err}</p>}
+        {info && <p role="status" className="text-[14px] bg-lime rounded-2xl px-4 py-3">{info}</p>}
+        <Btn type="submit" className="w-full !mt-5" disabled={busy || (needsCode && code.length < 6)}>{busy ? "Aguarde…" : btn}</Btn>
+      </form>
+      <div className="text-center text-[14px] text-ink/70 mt-5 space-y-2">
+        {mode === "login" && <><p>Ainda não tem conta? <button className="underline text-ink font-medium min-h-[36px]" onClick={() => goto("signup")}>Criar conta</button></p><p><button className="underline min-h-[36px]" onClick={() => goto("forgot")}>Esqueci minha senha</button></p></>}
+        {(mode === "signup" || mode === "forgot") && <p>Já tem conta? <button className="underline text-ink font-medium min-h-[36px]" onClick={() => goto("login")}>Entrar</button></p>}
+        {needsCode && <p><button className="underline min-h-[36px]" onClick={() => goto("login")}>Voltar para entrar</button></p>}
+      </div>
+    </AuthLayout>
+  );
+};
+
+const JoinForm = ({ onJoined, compact }) => {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const submit = async e => {
+    e.preventDefault(); setErr(""); setBusy(true);
+    const { error } = await sb.rpc("join_patient", { code });
+    setBusy(false);
+    if (error) { setErr(errMsg(error)); return; }
+    bus.toast("Pronto! Criança conectada.", "CheckCircle2", C.lime);
+    onJoined();
+  };
+  return (
+    <form onSubmit={submit} className={compact ? "space-y-3" : "space-y-3 mt-6"}>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Código enviado pela psicóloga</span>
+        <input className={`${inputCls} text-center text-[22px] tracking-[.12em] uppercase`} placeholder="XXXXX-XXXXX" autoCapitalize="characters" autoComplete="off" value={code} maxLength={14} onChange={e => setCode(e.target.value.toUpperCase())} required /></label>
+      {err && <p role="alert" className="text-[14px] bg-pink rounded-2xl px-4 py-3">{err}</p>}
+      <Btn type="submit" className="w-full" disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy ? "Conferindo…" : "Conectar"}</Btn>
+    </form>
+  );
+};
+
+const Loading = ({ text = "Carregando…" }) => (
+  <div className="min-h-screen bg-violet text-white grid place-items-center text-center px-6">
+    <div><div className="w-40 mx-auto floaty"><Mascot mood="curioso" size="100%" /></div><p className="text-[20px] mt-4">{text}</p></div>
+  </div>
+);
+
+const OnlineApp = () => {
+  const [session, setSession] = useState(undefined);
+  const [recovery, setRecovery] = useState(false);
+  const [state, setState] = useState(null); // { profile, patients }
+  const [loadErr, setLoadErr] = useState("");
+  const [joinOpen, setJoinOpen] = useState(false);
+  const ref = React.useRef(null);
+  const userId = session && session.user ? session.user.id : null;
+
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = sb.auth.onAuthStateChange((ev, s) => { if (ev === "PASSWORD_RECOVERY") setRecovery(true); setSession(s); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const load = async () => {
+    if (!userId) return;
+    try { const st = await loadAll(userId); ref.current = st; setState(st); setLoadErr(""); }
+    catch (e) { console.error(e); setLoadErr(errMsg(e)); }
+  };
+  useEffect(() => { ref.current = null; setState(null); if (userId) load(); }, [userId]);
+
+  // tempo real + ao voltar para o app
+  useEffect(() => {
+    if (!userId) return;
+    let t; const again = () => { clearTimeout(t); t = setTimeout(load, 1200); };
+    const ch = sb.channel("mudancas-" + userId);
+    ["logs", "moods", "messages", "missions"].forEach(table => ch.on("postgres_changes", { event: "*", schema: "public", table }, again));
+    ch.subscribe();
+    const vis = () => { if (document.visibilityState === "visible") again(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { clearTimeout(t); sb.removeChannel(ch); document.removeEventListener("visibilitychange", vis); };
+  }, [userId]);
+
+  if (session === undefined) return <Loading />;
+  if (!session || recovery) return <AuthScreen recovery={recovery} onRecovered={() => { setRecovery(false); bus.toast && bus.toast("Senha atualizada!", "Check", C.lime); }} />;
+  if (loadErr && !state) return (
+    <AuthLayout title="Ops!" mood="curioso">
+      <p className="text-center text-ink/70 mt-3">Não consegui carregar os dados. Verifique a internet e tente de novo.</p>
+      <p className="text-center text-[12px] text-ink/50 mt-2 break-words">{loadErr}</p>
+      <Btn className="w-full mt-6" onClick={load}>Tentar de novo</Btn>
+      <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
+    </AuthLayout>);
+  if (!state) return <Loading />;
+
+  const { profile, patients } = state;
+  const isPsi = profile.role === "psi";
+  const commit = patientsNext => { ref.current = { ...ref.current, patients: patientsNext }; setState(ref.current); };
+  const update = (id, fn) => {
+    const o = ref.current.patients.find(x => x.id === id); if (!o) return;
+    const n = fn(o);
+    commit(ref.current.patients.map(x => x.id === id ? n : x));
+    syncPatient(o, n).catch(e => { console.error(e); bus.toast("Não consegui salvar. Verifique a internet e tente de novo.", "WifiOff", C.pink); setTimeout(load, 1500); });
+  };
+  const setPsiPhoto = async url => {
+    const path = `psi/${profile.id}.jpg`;
+    ref.current = { ...ref.current, profile: { ...ref.current.profile, photo: url } }; setState(ref.current);
+    try {
+      if (url) { const up = await sb.storage.from("fotos").upload(path, await dataUrlToBlob(url), { upsert: true, contentType: "image/jpeg" }); if (up.error) throw up.error; }
+      else await sb.storage.from("fotos").remove([path]);
+      delete urlCache[path];
+      const { error } = await sb.from("profiles").update({ photo_path: url ? path : null }).eq("id", profile.id); if (error) throw error;
+    } catch (e) { console.error(e); bus.toast("Não consegui salvar a foto.", "WifiOff", C.pink); load(); }
+  };
+  const admin = isPsi ? {
+    invite: true,
+    createPatient: async d => {
+      const { data, error } = await sb.from("patients").insert({ name: d.name, age: d.age, guardian: d.guardian, look: d.look }).select().single();
+      if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return null; }
+      const n = { id: data.id, name: data.name, age: data.age, guardian: data.guardian || "", look: { ...DEFAULT_LOOK, ...data.look }, photo: null, invite: data.invite_code, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [] };
+      commit([...ref.current.patients, n]); bus.toast(`${n.name} cadastrado! Agora envie o código para a família.`, "UserPlus", C.lime); return n;
+    },
+    regenerate: async id => {
+      const { data, error } = await sb.rpc("regenerate_invite", { p: id });
+      if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return; }
+      commit(ref.current.patients.map(x => x.id === id ? { ...x, invite: data } : x)); bus.toast("Novo código gerado.", "KeyRound", C.lime);
+    },
+  } : null;
+
+  if (!isPsi && patients.length === 0) return (
+    <AuthLayout title="Quase lá!" mood="curioso">
+      <p className="text-center text-ink/70 mt-2">Olá, {profile.name}! Digite o código que a psicóloga enviou para conectar a criança.</p>
+      <JoinForm onJoined={load} />
+      <p className="text-center text-[12px] text-ink/50 mt-5">É a psicóloga? Siga o passo 5 do guia de instalação para liberar o seu acesso.</p>
+      <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
+    </AuthLayout>);
+
+  return (
+    <>
+      <Shell patients={patients} update={update} psiPhoto={profile.photo} setPsiPhoto={setPsiPhoto} admin={admin}
+        roles={isPsi ? ["psi"] : ["crianca", "pais"]}
+        headerRight={dark => <button onClick={() => sb.auth.signOut()} aria-label="Sair" title="Sair" className={`w-11 h-11 rounded-full grid place-items-center ${dark ? "hover:bg-white/15" : "hover:bg-white"}`}><Icon name="LogOut" size={20} /></button>}
+        footer={<><span>Conectado como {session.user.email}. Os dados são salvos com segurança e sincronizados entre os aparelhos.</span>
+          <span className="flex gap-4">{!isPsi && <button onClick={() => setJoinOpen(true)} className="underline min-h-[44px]">Conectar outra criança</button>}<button onClick={() => sb.auth.signOut()} className="underline min-h-[44px]">Sair</button></span></>} />
+      <Modal open={joinOpen} onClose={() => setJoinOpen(false)} title="Conectar outra criança"><JoinForm compact onJoined={() => { setJoinOpen(false); load(); }} /></Modal>
+    </>
+  );
+};
+
+const Root = () => ONLINE ? <OnlineApp /> : <DemoApp />;
+ReactDOM.createRoot(document.getElementById("root")).render(<Root />);
+</script>
+</body>
+</html>

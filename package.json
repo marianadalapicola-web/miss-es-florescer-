@@ -1,0 +1,28 @@
+{
+  "name": "missoes-florescer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Missões Florescer — app de tarefas de casa da terapia (criança, pais e psicóloga)",
+  "scripts": {
+    "build": "node scripts/build-web.js",
+    "sync": "npm run build && npx cap sync android",
+    "icons": "node scripts/make-icons.js && npx -y @capacitor/assets@3 generate --android --iconBackgroundColor \"#7B5CF5\" --iconBackgroundColorDark \"#7B5CF5\" --splashBackgroundColor \"#7B5CF5\" --splashBackgroundColorDark \"#2B0B8F\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@babel/standalone": "^7.23.5",
+    "@capacitor/cli": "^9.1.1",
+    "@fontsource/inter-tight": "^5.3.1",
+    "@supabase/supabase-js": "^2.45.4",
+    "lucide-react": "^0.263.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,0 +1,16 @@
+// =====================================================================
+// CONFIGURAÇÃO DO APP — é só este arquivo que você precisa editar.
+// Dá para editar direto no site do GitHub (ícone de lápis). Ao salvar,
+// o GitHub gera um APK novo sozinho (aba "Actions").
+// =====================================================================
+// Com supabaseUrl vazio, o app abre em MODO DEMONSTRAÇÃO (dados fictícios).
+window.MISSOES_CONFIG = {
+  supabaseUrl: "",       // ex.: "https://abcdefghijkl.supabase.co"  (Supabase > Project Settings > API)
+  supabaseAnonKey: "",   // chave "anon" / "publishable" — pode ficar pública (NUNCA a "service_role")
+  clinic: {
+    psychologistName: "Dra. [Nome da Psicóloga]",
+    crp: "CRP [00/00000]",
+    privacyUrl: "",      // link da política de privacidade (opcional, recomendado)
+    downloadUrl: "https://github.com/marianadalapicola-web/miss-es-florescer-/releases/latest/download/missoes-florescer.apk", // link do APK (vai junto no convite)
+  },
+};

@@ -1,0 +1,13 @@
+{
+  "appId": "br.com.espacoflorescer.missoes",
+  "appName": "Missões Florescer",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#EEEEEC"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    }
+  }
+}

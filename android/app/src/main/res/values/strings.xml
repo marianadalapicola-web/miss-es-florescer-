@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Missões Florescer</string>
+    <string name="title_activity_main">Missões Florescer</string>
+    <string name="package_name">br.com.espacoflorescer.missoes</string>
+    <string name="custom_url_scheme">br.com.espacoflorescer.missoes</string>
+</resources>
