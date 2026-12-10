@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Missões Florescer</title>
-<meta name="claude:search" content="Jogo e aplicativo de tarefas de casa para pacientes de psicologia infantojuvenil, com três visões: a criança cumpre missões, ganha estrelas e monta um quebra-cabeça; os pais acompanham e confirmam as tarefas da semana; a psicóloga vê a evolução de cada paciente e cria novas missões. Estética flat e vibrante em violeta, amarelo-limão, verde-lima, rosa e azul-bebê, com mascote guia sem contornos, calendário de carinhas e cards chapados arredondados.">
+<meta name="claude:search" content="Aplicativo com cara de jogo para adolescentes em psicoterapia: o jovem escolhe um personagem 3D, cumpre as tarefas de casa combinadas na terapia, ganha estrelas e desbloqueia cenários; a psicóloga cria as missões, lê o diário privado e decide se a família acompanha. Estética flat e vibrante em violeta, amarelo-limão, verde-lima, rosa e azul-bebê, com personagens 3D, calendário de carinhas e cards chapados arredondados.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,11 +16,11 @@ tailwind.config = { theme: { extend: {
 }}};
 </script>
 <style>
-/* VOICE: brincalhão e direto — títulos grandes e leves, cores chapadas, nada de sombra
-   IDEA: um app de hábitos infantil — cada tarefa de casa vira carinha no calendário e estrela no nível
-   PICTURE: Pipoca flat, gigante e cortada pela borda, com brilhos de 4 pontas e raios em zigue-zague
+/* VOICE: leve e direto, sem infantilizar — títulos grandes e leves, cores chapadas, nada de sombra
+   IDEA: app de hábitos para adolescentes — cada tarefa de casa vira carinha no calendário, estrela no nível e cenário novo
+   PICTURE: personagem 3D criado pela Mari, girando sobre o cenário escolhido, com brilhos de 4 pontas e raios em zigue-zague
    COLOUR and TYPE: violeta, roxo profundo, limão, lima, rosa, azul-bebê, cinza quente | Inter Tight 400/500
-   LAYOUT: seletor de perfil no topo; criança com faixa violeta e mascote; pais em grade de carinhas; psicóloga em perfil + pílulas */
+   LAYOUT: seletor de perfil no topo; jovem com faixa do cenário e personagem 3D; família em grade de carinhas; psicóloga em perfil + pílulas */
 :root{color-scheme:light}
 html{scroll-behavior:smooth}
 body{margin:0;background:#EEEEEC;color:#16122B;font-family:'Inter Tight',system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -34,6 +34,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes burst{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(160deg);opacity:0}}
 .floaty{animation:floaty 4.5s ease-in-out infinite}.twinkle{animation:twinkle 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 .pop{animation:pop .22s ease-out}.fade-in{animation:slideUp .3s ease-out}.burst{animation:burst 1.1s ease-out forwards}
+/* reações do personagem 3D ao humor do dia */
+@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px)}52%{transform:translateY(0)}64%{transform:translateY(-6px)}76%{transform:translateY(0)}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes droop{0%,100%{transform:translateY(4px) rotate(-1.5deg)}50%{transform:translateY(8px) rotate(1.5deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}45%{transform:scale(1.035)}}
+@keyframes celebrate{0%{transform:translateY(0) scale(1)}28%{transform:translateY(-24px) scale(1.04)}48%{transform:translateY(0) scale(1)}62%{transform:translateY(-10px)}78%,100%{transform:translateY(0)}}
+.char-float{animation:floaty 4.5s ease-in-out infinite}.char-hop{animation:hop 1.8s ease-in-out infinite}
+.char-sway{animation:sway 4s ease-in-out infinite;transform-origin:50% 100%}.char-droop{animation:droop 6s ease-in-out infinite;transform-origin:50% 100%}
+.char-breathe{animation:breathe 6s ease-in-out infinite;transform-origin:50% 100%}.char-celebrate{animation:celebrate 1.3s ease-out infinite}
+model-viewer{--poster-color:transparent;--progress-bar-color:transparent;background:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -44,6 +54,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script>window.react = window.React;</script>
 <script crossorigin src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer-umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
 
 <script type="text/babel" data-presets="react">
@@ -56,9 +67,8 @@ const CLINIC_CONFIG = {
   clinicName: "Espaço Florescer",
   appName: "Missões Florescer",
   worldName: "Cantinho da Descoberta",
-  mascotName: "Pipoca",
   starsPerLevel: 20,   // estrelas para subir de nível
-  starsPerPiece: 3,    // estrelas para ganhar uma peça do quebra-cabeça
+  starsPerScene: 10,   // estrelas para desbloquear o próximo cenário
   privacyUrl: "",      // link da política de privacidade (opcional)
   downloadUrl: "",     // link para baixar o app (vai junto no convite das famílias)
   webUrl: "",          // link da versão web/iPhone (vai junto no convite)
@@ -114,33 +124,62 @@ const Logo = ({ size = 36 }) => (
   </svg>
 );
 
-// Pipoca — mascote guia, redesenhada flat (orelhas redondas, máscara suave e lenço)
-const Mascot = ({ mood = "acolhedor", size = 140, className = "" }) => {
-  const eyes = {
-    acolhedor: <><circle cx="76" cy="108" r="8" fill={C.ink} /><circle cx="124" cy="108" r="8" fill={C.ink} /><circle cx="79" cy="105" r="2.6" fill="#fff" /><circle cx="127" cy="105" r="2.6" fill="#fff" /></>,
-    curioso: <><circle cx="76" cy="108" r="9" fill={C.ink} /><circle cx="124" cy="106" r="11" fill={C.ink} /><path d="M112 86 Q124 78 136 86" stroke={C.ink} strokeWidth="5" fill="none" strokeLinecap="round" /></>,
-    calmo: <><path d="M64 108 Q76 118 88 108" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /><path d="M112 108 Q124 118 136 108" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /></>,
-    celebrando: <><path d="M64 112 Q76 98 88 112" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /><path d="M112 112 Q124 98 136 112" stroke={C.ink} strokeWidth="5.5" fill="none" strokeLinecap="round" /></>,
-  }[mood];
-  const mouth = {
-    acolhedor: <path d="M88 138 Q100 148 112 138" stroke={C.ink} strokeWidth="5" fill="none" strokeLinecap="round" />,
-    curioso: <ellipse cx="100" cy="142" rx="7" ry="8" fill={C.ink} />,
-    calmo: <path d="M91 140 Q100 146 109 140" stroke={C.ink} strokeWidth="4.5" fill="none" strokeLinecap="round" />,
-    celebrando: <><path d="M82 134 Q100 164 118 134 Z" fill={C.ink} /><path d="M90 146 Q100 156 110 146 Q100 150 90 146Z" fill={C.hot} /></>,
-  }[mood];
-  return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className={`block ${className}`} role="img" aria-label={`${CLINIC_CONFIG.mascotName}, a mascote guia`}>
-      <circle cx="52" cy="52" r="28" fill={C.lemon} /><circle cx="52" cy="52" r="13" fill={C.pink} />
-      <circle cx="148" cy="52" r="28" fill={C.lemon} /><circle cx="148" cy="52" r="13" fill={C.pink} />
-      <path d="M100 38 C156 38 182 78 182 124 C182 172 146 200 100 200 C54 200 18 172 18 124 C18 78 44 38 100 38Z" fill={C.lemon} />
-      <ellipse cx="74" cy="108" rx="24" ry="19" fill="#FBF8B8" /><ellipse cx="126" cy="108" rx="24" ry="19" fill="#FBF8B8" />
-      {eyes}
-      <ellipse cx="52" cy="134" rx="14" ry="10" fill={C.pink} /><ellipse cx="148" cy="134" rx="14" ry="10" fill={C.pink} />
-      <ellipse cx="100" cy="124" rx="9" ry="6" fill={C.ink} />
-      {mouth}
-      <path d="M40 176 Q100 200 160 176 L152 200 L48 200Z" fill={C.hot} />
-    </svg>
-  );
+// =====================================================================
+// PERSONAGENS 3D (criados pela Mari) — para incluir um novo personagem,
+// coloque em web/personagens/ o .glb, a imagem de corpo inteiro (.png) e a do
+// rosto (-rosto.png) e acrescente uma linha nesta lista.
+// =====================================================================
+const CHARACTERS = [
+  { id: "personagem-1", name: "Personagem 1", src: "personagens/personagem-1.glb", poster: "personagens/personagem-1.png", face: "personagens/personagem-1-rosto.png" },
+  { id: "personagem-2", name: "Personagem 2", src: "personagens/personagem-2.glb", poster: "personagens/personagem-2.png", face: "personagens/personagem-2-rosto.png" },
+  { id: "personagem-3", name: "Personagem 3", src: "personagens/personagem-3.glb", poster: "personagens/personagem-3.png", face: "personagens/personagem-3-rosto.png" },
+  { id: "personagem-4", name: "Personagem 4", src: "personagens/personagem-4.glb", poster: "personagens/personagem-4.png", face: "personagens/personagem-4-rosto.png" },
+];
+const charOf = id => CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
+const HAS_3D = () => !!(window.customElements && window.customElements.get("model-viewer"));
+
+// reação do personagem: humor do dia → animação
+const REACTION = { feliz: "hop", tranquilo: "float", pensativo: "sway", ansioso: "breathe", triste: "droop", celebrando: "celebrate" };
+const Character3D = ({ id, mood, interactive = true, className = "", label }) => {
+  const c = charOf(id), anim = REACTION[mood] || "float";
+  const alt = label || `${c.name}, personagem 3D${interactive ? " — arraste para girar" : ""}`;
+  if (!HAS_3D()) return <div className={`char-${anim} w-full h-full ${className}`}><img src={c.poster} alt={alt} className="w-full h-full object-contain object-bottom" /></div>;
+  const attrs = { src: c.src, poster: c.poster, alt, "camera-orbit": "0deg 84deg auto", "field-of-view": "23deg", "min-camera-orbit": "auto 70deg auto", "max-camera-orbit": "auto 96deg auto",
+    "interaction-prompt": "none", "shadow-intensity": "0.5", exposure: "1.05", "environment-image": "neutral", loading: "eager",
+    "auto-rotate": "", "auto-rotate-delay": "1800", "rotation-per-second": anim === "celebrate" ? "150deg" : "16deg", "disable-zoom": "", "disable-pan": "", "touch-action": "pan-y" };
+  if (interactive) attrs["camera-controls"] = "";
+  return <div className={`char-${anim} w-full h-full ${className}`}><model-viewer key={c.id} {...attrs} style={{ width: "100%", height: "100%" }} /></div>;
+};
+// imagem 2D do personagem (corpo inteiro ou rosto)
+const CharImg = ({ id, kind = "poster", className = "", style }) => { const c = charOf(id); return <img src={c[kind]} alt="" aria-hidden="true" className={className} style={style} />; };
+
+// =====================================================================
+// CENÁRIOS — desbloqueados com estrelas (o primeiro já vem liberado)
+// =====================================================================
+const SCENES = [
+  { id: "lilas", name: "Lilás", bg: C.violet, dark: true },
+  { id: "limao", name: "Limão", bg: C.lemon },
+  { id: "jardim", name: "Jardim", bg: C.baby },
+  { id: "rosa", name: "Rosa", bg: C.pink },
+  { id: "lima", name: "Lima", bg: C.lime },
+  { id: "noite", name: "Noite", bg: C.deep, dark: true },
+];
+const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
+const scenesUnlocked = stars => Math.min(SCENES.length, 1 + Math.floor(stars / CLINIC_CONFIG.starsPerScene));
+const SceneArt = ({ id }) => {
+  const s = sceneOf(id);
+  const sp = (x, y, sz, c) => <g transform={`translate(${x} ${y})`}><path transform={`scale(${sz / 24})`} d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill={c} /></g>;
+  const ht = (x, y, sz, c) => <path transform={`translate(${x} ${y}) scale(${sz / 24})`} d="M12 21C5 16 1 12 1 7.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 11 2.5C23 12 19 16 12 21Z" fill={c} />;
+  const zz = (x, y, c) => <path d={`M${x} ${y + 10} L${x + 12} ${y} L${x + 14} ${y + 12} L${x + 28} ${y + 2}`} stroke={c} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+  const art = {
+    lilas: <>{sp(40, 40, 30, "#fff")}{sp(330, 90, 18, "#fff")}{sp(90, 180, 14, C.pink)}{zz(320, 30, C.lemon)}{zz(334, 52, C.lemon)}</>,
+    limao: <><circle cx="320" cy="70" r="46" fill="#fff" opacity=".55" /><path d="M0 240 Q100 200 200 236 T400 226 V300 H0Z" fill={C.baby} />{sp(50, 50, 22, C.violet)}{sp(120, 120, 12, C.violet)}</>,
+    jardim: <><circle cx="318" cy="70" r="40" fill={C.lemon} /><path d="M0 220 Q90 160 200 210 T400 196 V300 H0Z" fill={C.lime} /><path d="M0 256 Q120 220 226 254 T400 246 V300 H0Z" fill="#8FCB2B" />{sp(60, 46, 22, "#fff")}</>,
+    rosa: <>{ht(40, 40, 40, C.hot)}{ht(320, 110, 28, "#fff")}{ht(90, 200, 22, "#fff")}{sp(300, 30, 20, "#fff")}</>,
+    lima: <>{zz(40, 40, C.violet)}{zz(54, 62, C.violet)}{zz(300, 160, "#fff")}{sp(320, 40, 24, "#fff")}{sp(70, 200, 14, C.violet)}</>,
+    noite: <><circle cx="316" cy="72" r="34" fill={C.lemon} /><circle cx="330" cy="62" r="30" fill={C.deep} />{sp(60, 40, 18, "#fff")}{sp(150, 90, 10, C.lemon)}{sp(240, 30, 12, "#fff")}{sp(90, 190, 12, C.pink)}{sp(370, 180, 10, "#fff")}</>,
+  }[s.id];
+  return <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden="true"><rect width="400" height="300" fill={s.bg} />{art}</svg>;
 };
 
 // carinhas de humor em quadradinho (estilo calendário)
@@ -170,21 +209,11 @@ const MoodTile = ({ kind, size = 44, empty }) => {
   );
 };
 
-// avatar flat das crianças
+// avatar do jovem: rosto do personagem escolhido sobre a cor do cenário
 const KidAvatar = ({ look, size = 56 }) => (
-  <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-    <circle cx="32" cy="32" r="32" fill={look.bg} />
-    <path d="M12 64 Q14 47 32 46 Q50 47 52 64Z" fill={look.shirt} />
-    <ellipse cx="32" cy="29" rx="15" ry="16" fill={look.skin} />
-    {look.style === "long"
-      ? <path d="M16 31 Q14 9 32 10 Q50 9 48 31 Q50 44 46 48 L44 28 Q38 19 26 21 L20 28 L18 48 Q14 42 16 31Z" fill={look.hair} />
-      : look.style === "curly"
-        ? <g fill={look.hair}>{[[20,19],[26,14],[33,12],[40,14],[45,20],[18,26],[47,27]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6.5" />)}</g>
-        : <path d="M17 27 Q18 11 32 12 Q47 12 47 27 Q40 19 30 20 Q22 20 17 27Z" fill={look.hair} />}
-    <circle cx="26.5" cy="30" r="2.2" fill={C.ink} /><circle cx="37.5" cy="30" r="2.2" fill={C.ink} />
-    <circle cx="22" cy="35" r="3" fill={C.hot} opacity=".55" /><circle cx="42" cy="35" r="3" fill={C.hot} opacity=".55" />
-    <path d="M28 37 Q32 40 36 37" stroke={C.ink} strokeWidth="2" fill="none" strokeLinecap="round" />
-  </svg>
+  <span className="block rounded-full overflow-hidden shrink-0 relative" style={{ width: size, height: size, background: sceneOf(look && look.scene).bg }}>
+    <CharImg id={look && look.character} kind="face" className="absolute inset-0 w-full h-full object-cover" />
+  </span>
 );
 
 // ---------- foto de perfil ----------
@@ -313,14 +342,17 @@ const ALL = [0,1,2,3,4,5,6], WEEKDAYS = [1,2,3,4,5];
 const START = dk(addDays(TODAY, -40));
 const mk = (id, title, days) => ({ id, ...pick(title), days, start: START });
 const SEED_PATIENTS = [
-  { id: "lucas", name: "Lucas", age: 9, guardian: "Mãe e pai", rate: .78,
-    look: { bg: C.lemon, skin: "#F2C29B", hair: "#5B3420", shirt: C.violet, style: "short" },
-    missions: [mk("l1", "Semáforo antes de agir", ALL), mk("l2", "Respiração do Balão", [1,3,5]), mk("l3", "Quadro de rotina da manhã", WEEKDAYS)] },
-  { id: "sofia", name: "Sofia", age: 7, guardian: "Avó", rate: .55,
-    look: { bg: C.pink, skin: "#C98B62", hair: "#2B1A10", shirt: C.lime, style: "curly" },
-    missions: [mk("s1", "Roda das Emoções", ALL), mk("s2", "Ritual da hora de dormir", ALL), mk("s3", "Pote da Calma", [2,4,6])] },
-  { id: "gabriel", name: "Gabriel", age: 14, guardian: "Mãe", rate: .86,
-    look: { bg: C.baby, skin: "#E8B48E", hair: C.ink, shirt: C.hot, style: "long" },
+  { id: "lara", name: "Lara", age: 14, guardian: "Mãe e pai", rate: .78, parentsOn: true,
+    look: { character: "personagem-1", scene: "lilas" },
+    missions: [mk("l1", "Registro de pensamentos", [1,3,5]), mk("l2", "Respiração quadrada", ALL), mk("l3", "Telas fora 1h antes de dormir", ALL)] },
+  { id: "bia", name: "Bia", age: 13, guardian: "Avó", rate: .55, parentsOn: true,
+    look: { character: "personagem-2", scene: "rosa" },
+    missions: [mk("s1", "Semáforo antes de agir", ALL), mk("s2", "Ritual da hora de dormir", ALL), mk("s3", "Arrumar a mochila sozinho", WEEKDAYS)] },
+  { id: "theo", name: "Theo", age: 15, guardian: "Mãe", rate: .82, parentsOn: true,
+    look: { character: "personagem-3", scene: "jardim" },
+    missions: [mk("t1", "Roda das Emoções", ALL), mk("t2", "Quadro de rotina da manhã", WEEKDAYS)] },
+  { id: "rafa", name: "Rafa", age: 16, guardian: "Pai", rate: .86, parentsOn: false,
+    look: { character: "personagem-4", scene: "noite" },
     missions: [mk("g1", "Registro de pensamentos", [1,3,5]), mk("g2", "Telas fora 1h antes de dormir", ALL), mk("g3", "Respiração quadrada", ALL)] },
 ];
 const buildSeed = () => {
@@ -338,10 +370,13 @@ const buildSeed = () => {
       if (rnd() < .82) moods[k] = moodsW[Math.floor(rnd() * moodsW.length)];
     }
     const { rate, ...rest } = p;
-    return { ...rest, log, moods, msgs: p.id === "lucas"
-      ? [{ from: "pais", date: dk(addDays(TODAY, -3)), text: "Na terça ele pediu uma pausa sozinho quando brigou com o irmão. Ficamos muito felizes!" },
-         { from: "psi", date: dk(addDays(TODAY, -2)), text: "Que conquista! Continuem elogiando quando ele usar o semáforo. Vamos falar disso na sessão." }]
-      : p.id === "sofia" ? [{ from: "pais", date: dk(addDays(TODAY, -1)), text: "Ela tem resistido ao ritual de dormir nos dias em que fica com o pai." }] : [] };
+    return { ...rest, log, moods, msgs: p.id === "lara"
+      ? [{ from: "pais", date: dk(addDays(TODAY, -3)), text: "Esta semana ela deixou o celular fora do quarto sem a gente pedir. Ficamos muito felizes!" },
+         { from: "psi", date: dk(addDays(TODAY, -2)), text: "Que conquista! Continuem reconhecendo sem exagerar. Vamos falar disso na sessão." }]
+      : p.id === "bia" ? [{ from: "pais", date: dk(addDays(TODAY, -1)), text: "Ela tem resistido ao ritual de dormir nos dias em que fica com o pai." }] : [],
+      diary: p.id === "rafa" ? [{ date: dk(addDays(TODAY, -2)), at: addDays(TODAY, -2).toISOString(), mood: "ansioso", text: "Prova de matemática amanhã. Fiz a respiração quadrada antes de dormir e ajudou um pouco." },
+        { date: dk(addDays(TODAY, -1)), at: addDays(TODAY, -1).toISOString(), mood: "tranquilo", text: "A prova foi melhor do que eu achava." }]
+      : p.id === "lara" ? [{ date: dk(addDays(TODAY, -1)), at: addDays(TODAY, -1).toISOString(), mood: "pensativo", text: "Briguei com uma amiga no grupo da sala. Não sei se peço desculpa ou espero." }] : [] };
   });
 };
 
@@ -372,6 +407,11 @@ const Btn = ({ variant = "violet", className = "", children, ...p }) => {
 };
 const Chip = ({ on, className = "", children, ...p }) => (
   <button type="button" aria-pressed={on} className={`min-h-[44px] px-4 rounded-2xl border-[1.5px] text-[15px] font-medium transition ${on ? "bg-violet border-violet text-white" : "bg-white border-violet text-ink hover:bg-[#F4F1FF]"} ${className}`} {...p}>{children}</button>
+);
+const Switch = ({ on, onClick, label }) => (
+  <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className={`relative shrink-0 w-[56px] h-[32px] rounded-full transition ${on ? "bg-violet" : "bg-stone"}`}>
+    <span className={`absolute top-[4px] w-6 h-6 rounded-full bg-white transition-all ${on ? "left-[28px]" : "left-[4px]"}`} />
+  </button>
 );
 const Card = ({ className = "", style, children }) => <div className={`rounded-[28px] ${className}`} style={style}>{children}</div>;
 const Stat = ({ label, value, sub, bg = C.stone }) => (
@@ -463,7 +503,7 @@ const MoodCalendar = ({ p, weeks = 4, size = 40 }) => {
 const MoodTileFill = ({ kind }) => <MoodTile kind={kind} size="100%" empty={!kind} />;
 
 // =====================================================================
-// VISÃO DA CRIANÇA — o jogo
+// VISÃO DO JOVEM — o jogo
 // =====================================================================
 const BADGES = [
   { id: "first", label: "Primeira missão", icon: "Rocket", color: C.violet, test: p => totalStars(p) > 0 },
@@ -473,61 +513,61 @@ const BADGES = [
   { id: "emo", label: "Detetive das emoções", icon: "Search", color: C.hot, test: p => countCat(p, "Emoções") >= 5 },
   { id: "rot", label: "Rei da rotina", icon: "Crown", color: "#8FCB2B", test: p => countCat(p, "Rotina") >= 5 },
 ];
-const PuzzleScene = () => (
-  <svg viewBox="0 0 300 300" className="absolute inset-0 w-full h-full" aria-hidden="true">
-    <rect width="300" height="300" fill={C.violet} />
-    <circle cx="222" cy="78" r="44" fill={C.lemon} />
-    <path d="M0 210 Q70 150 150 200 T300 180 V300 H0Z" fill={C.lime} />
-    <path d="M0 250 Q90 210 170 246 T300 236 V300 H0Z" fill="#8FCB2B" />
-    <g transform="translate(40 40)"><Sparkle size={26} color="#fff" /></g><g transform="translate(110 92)"><Sparkle size={16} color={C.pink} /></g>
-    <g transform="translate(66 214) scale(.42)"><Mascot mood="celebrando" size={200} /></g>
-    <g transform="translate(200 210)"><Heart size={30} color={C.pink} /></g>
-  </svg>
-);
-
 const ChildView = ({ p, update, toast, celebrate }) => {
   const [doing, setDoing] = useState(null);
   const [done, setDone] = useState(null);
+  const [pickChar, setPickChar] = useState(false);
+  const [note, setNote] = useState("");
   const today = activeOn(p, TODAY);
-  const stars = totalStars(p), per = CLINIC_CONFIG.starsPerLevel;
+  const stars = totalStars(p), per = CLINIC_CONFIG.starsPerLevel, perScene = CLINIC_CONFIG.starsPerScene;
   const level = 1 + Math.floor(stars / per);
-  const pieces = Math.floor(stars / CLINIC_CONFIG.starsPerPiece), puzzlesDone = Math.floor(pieces / 9), cur = pieces % 9;
+  const unlocked = scenesUnlocked(stars);
   const st = streak(p), doneToday = today.filter(m => entry(p, TODAY, m.id)?.done).length;
   const mood = p.moods[dk(TODAY)];
-  const mascotMood = done ? "celebrando" : mood === "ansioso" || mood === "triste" ? "calmo" : mood === "pensativo" ? "curioso" : "acolhedor";
+  const charMood = done ? "celebrando" : mood;
   const left = today.length - doneToday;
+  const scene = sceneOf(p.look.scene);
+  const sceneIdx = Math.min(SCENES.indexOf(scene), unlocked - 1);
+  const shown = SCENES[Math.max(0, sceneIdx)];
+  const onDark = !!shown.dark;
 
   const finish = feeling => {
     const m = doing; setDoing(null);
-    const before = Math.floor(stars / CLINIC_CONFIG.starsPerPiece), after = Math.floor((stars + m.stars) / CLINIC_CONFIG.starsPerPiece);
     update(p.id, q => ({ ...q, log: { ...q.log, [dk(TODAY)]: { ...(q.log[dk(TODAY)] || {}), [m.id]: { done: true, by: "crianca", feeling, parentOk: false, stars: m.stars } } } }));
     celebrate();
-    setDone({ m, piece: after > before, levelUp: Math.floor((stars + m.stars) / per) > Math.floor(stars / per) });
+    setDone({ m, scene: scenesUnlocked(stars + m.stars) > unlocked ? SCENES[scenesUnlocked(stars + m.stars) - 1] : null, levelUp: Math.floor((stars + m.stars) / per) > Math.floor(stars / per) });
   };
   const undo = m => { update(p.id, q => { const day = { ...(q.log[dk(TODAY)] || {}) }; delete day[m.id]; return { ...q, log: { ...q.log, [dk(TODAY)]: day } }; }); toast("Missão desmarcada.", "RotateCcw", C.stone); };
   const setMood = id => { update(p.id, q => ({ ...q, moods: { ...q.moods, [dk(TODAY)]: id } })); toast(`Humor registrado: ${moodOf(id).label}`, "Smile", moodOf(id).tile); };
+  const setLook = (k, v) => update(p.id, q => ({ ...q, look: { ...q.look, [k]: v } }));
+  const sendNote = e => {
+    e.preventDefault(); const t = note.trim(); if (!t) return;
+    update(p.id, q => ({ ...q, diary: [...(q.diary || []), { date: dk(TODAY), at: new Date().toISOString(), mood: mood || null, text: t }] }));
+    setNote(""); toast("Enviado só para a sua psicóloga.", "Lock", C.lime);
+  };
 
   return (
     <div className="fade-in">
-      {/* faixa violeta com a Pipoca gigante */}
-      <section className="bg-violet text-white relative overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-0 grid md:grid-cols-[1.1fr_1fr] gap-4 items-end">
-          <div className="pb-8 md:pb-12 relative z-10">
-            <div className="flex items-center gap-3 flex-wrap"><EditableAvatar p={p} size={56} update={update} toast={toast} label="Colocar minha foto" /><span className="inline-flex items-center gap-2 text-[13px] font-medium bg-white/15 rounded-full px-3 py-1.5">{CLINIC_CONFIG.worldName} · com {CLINIC_CONFIG.mascotName}</span></div>
-            <h1 className="text-[clamp(2.4rem,6vw,4rem)] leading-[1.02] font-normal mt-5" style={{ textWrap: "balance" }}>
-              {today.length === 0 ? `Oi, ${p.name}! Hoje é dia de descanso.` : left === 0 ? `Uau, ${p.name}! Tudo feito hoje.` : `Oi, ${p.name}! ${left === 1 ? "Falta 1 missão" : `Faltam ${left} missões`} hoje.`}
+      {/* faixa do cenário com o personagem 3D */}
+      <section className={`relative overflow-hidden ${onDark ? "text-white" : "text-ink"}`}>
+        <SceneArt id={shown.id} />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-0 grid md:grid-cols-[1.1fr_1fr] gap-2 items-end">
+          <div className="pb-4 md:pb-12 relative z-10">
+            <div className="flex items-center gap-3 flex-wrap"><EditableAvatar p={p} size={56} update={update} toast={toast} label="Colocar minha foto" /><span className={`inline-flex items-center gap-2 text-[13px] font-medium rounded-full px-3 py-1.5 ${onDark ? "bg-white/15" : "bg-white/60"}`}>{CLINIC_CONFIG.worldName} · cenário {shown.name}</span></div>
+            <h1 className="text-[clamp(2.2rem,6vw,4rem)] leading-[1.02] font-normal mt-5" style={{ textWrap: "balance" }}>
+              {today.length === 0 ? `Oi, ${p.name}! Hoje não tem missão.` : left === 0 ? `Mandou bem, ${p.name}! Tudo feito hoje.` : `Oi, ${p.name}! ${left === 1 ? "Falta 1 missão" : `Faltam ${left} missões`} hoje.`}
             </h1>
             <div className="mt-6 max-w-md">
-              <div className="flex justify-between text-[13px] mb-2 text-white/85"><span>Nível {level}</span><span>{per - (stars % per)} estrelas para o nível {level + 1}</span></div>
-              <LimeBar pct={(stars % per) / per * 100} dark />
+              <div className={`flex justify-between text-[13px] mb-2 ${onDark ? "text-white/85" : "text-ink/75"}`}><span>Nível {level}</span><span>{per - (stars % per)} estrelas para o nível {level + 1}</span></div>
+              <LimeBar pct={(stars % per) / per * 100} dark={onDark} />
             </div>
+            {CHARACTERS.length > 1 && <Btn variant={onDark ? "white" : "violet"} className="mt-5 !min-h-[44px]" onClick={() => setPickChar(true)}><Icon name="Shirt" size={17} /> Trocar personagem</Btn>}
           </div>
-          <div className="relative h-[230px] sm:h-[300px] md:h-[340px]">
-            <div className="absolute left-1/2 -translate-x-1/2 bottom-[-70px] w-[300px] sm:w-[360px]"><div className="floaty"><Mascot mood={mascotMood} size="100%" /></div></div>
-            <Sparkle size={30} className="absolute left-[8%] top-[12%] twinkle" />
-            <Sparkle size={18} className="absolute right-[12%] top-[30%] twinkle" style={{ animationDelay: "-1s" }} />
-            <Zigzag size={56} className="absolute right-[6%] top-[4%]" />
-            {mascotMood === "celebrando" && <Heart size={34} className="absolute left-[18%] top-[38%] pop" />}
+          <div className="relative h-[340px] sm:h-[400px] md:h-[440px]">
+            <Character3D id={p.look.character} mood={charMood} />
+            <Sparkle size={30} color={onDark ? "#fff" : C.violet} className="absolute left-[6%] top-[12%] twinkle pointer-events-none" />
+            <Sparkle size={18} color={onDark ? "#fff" : C.violet} className="absolute right-[10%] top-[34%] twinkle pointer-events-none" style={{ animationDelay: "-1s" }} />
+            <p className={`absolute bottom-3 inset-x-0 text-center text-[12px] pointer-events-none ${onDark ? "text-white/70" : "text-ink/55"}`}>Arraste para girar</p>
           </div>
         </div>
       </section>
@@ -536,13 +576,13 @@ const ChildView = ({ p, update, toast, celebrate }) => {
         <div className="grid grid-cols-3 gap-3">
           <Stat label="Estrelas" value={stars} bg={C.lemon} />
           <Stat label="Dias seguidos" value={st} bg={C.pink} />
-          <Stat label="Quebra-cabeças" value={puzzlesDone} bg={C.baby} />
+          <Stat label="Cenários" value={`${unlocked}/${SCENES.length}`} bg={C.baby} />
         </div>
 
         <div className="grid lg:grid-cols-[1.45fr_1fr] gap-6 mt-8">
           <section>
             <div className="flex items-baseline justify-between gap-2 mb-4"><h2 className="text-[28px] font-normal">Missões de hoje</h2><span className="text-[15px] text-ink/60 whitespace-nowrap">{doneToday} de {today.length}</span></div>
-            {today.length === 0 && <Card className="bg-white p-8 text-center"><Mascot mood="calmo" size={110} className="mx-auto" /><p className="text-xl mt-3">Hoje é dia de descanso!</p><p className="text-ink/60 text-sm">Nenhuma missão para {WDL[TODAY.getDay()]}.</p></Card>}
+            {today.length === 0 && <Card className="bg-white p-8 text-center"><CharImg id={p.look.character} className="w-28 h-28 object-contain mx-auto" /><p className="text-xl mt-3">Dia livre!</p><p className="text-ink/60 text-sm">Nenhuma missão para {WDL[TODAY.getDay()]}.</p></Card>}
             <div className="space-y-3">
               {today.map(m => { const e = entry(p, TODAY, m.id), cat = CATS[m.cat]; return (
                 <Card key={m.id} className="p-4 sm:p-5 flex gap-4 items-start transition" style={{ background: e?.done ? "#fff" : cat.soft }}>
@@ -553,7 +593,7 @@ const ChildView = ({ p, update, toast, celebrate }) => {
                     <p className="text-[14px] text-ink/70 mt-1">{m.kid}</p>
                     <div className="mt-3">
                       {e?.done
-                        ? <div className="flex items-center gap-3 flex-wrap"><span className="inline-flex items-center gap-2 text-[14px] font-medium">{e.feeling && <MoodTile kind={e.feeling} size={28} />} Feito!</span>{e.parentOk && <span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-lemon">Confirmado pelos pais</span>}<button className="text-[13px] text-ink/60 underline min-h-[36px]" onClick={() => undo(m)}>desfazer</button></div>
+                        ? <div className="flex items-center gap-3 flex-wrap"><span className="inline-flex items-center gap-2 text-[14px] font-medium">{e.feeling && <MoodTile kind={e.feeling} size={28} />} Feito!</span>{e.parentOk && <span className="text-[12px] font-medium px-2.5 py-1 rounded-full bg-lemon">Confirmado pela família</span>}<button className="text-[13px] text-ink/60 underline min-h-[36px]" onClick={() => undo(m)}>desfazer</button></div>
                         : <Btn className="!min-h-[44px]" onClick={() => setDoing(m)}>Fiz! <Icon name="ChevronRight" size={18} /></Btn>}
                     </div>
                   </div>
@@ -568,6 +608,20 @@ const ChildView = ({ p, update, toast, celebrate }) => {
                     <span className="w-16 h-16 rounded-[20px] grid place-items-center" style={{ background: on ? b.color : C.soft }}><Icon name={on ? b.icon : "Lock"} size={26} color={on ? "#fff" : "#A9A5A0"} strokeWidth={2.4} /></span>
                     <span className={`text-[12px] leading-tight ${on ? "" : "text-ink/45"}`}>{b.label}</span>
                   </div>); })}
+              </div>
+            </Card>
+
+            <Card className="bg-white p-5 sm:p-6 mt-6">
+              <div className="flex items-baseline justify-between gap-2"><h2 className="text-[22px] font-normal">Meus cenários</h2><span className="text-[14px] text-ink/60 whitespace-nowrap">{unlocked} de {SCENES.length}</span></div>
+              <p className="text-[13px] text-ink/60 mt-1">{unlocked < SCENES.length ? `A cada ${perScene} estrelas, um cenário novo. Faltam ${perScene - (stars % perScene)} para o próximo.` : "Você liberou todos os cenários!"}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4" role="radiogroup" aria-label="Escolher cenário">
+                {SCENES.map((s, i) => { const open = i < unlocked, on = open && s.id === shown.id; return (
+                  <button key={s.id} role="radio" aria-checked={on} disabled={!open} onClick={() => { setLook("scene", s.id); toast(`Cenário ${s.name} aplicado.`, "Image", C.lime); }}
+                    className={`relative aspect-[4/3] rounded-[20px] overflow-hidden text-left transition ${on ? "ring-[3px] ring-violet ring-offset-2" : ""} ${open ? "hover:-translate-y-0.5" : "cursor-not-allowed"}`}>
+                    <SceneArt id={s.id} />
+                    {!open && <span className="absolute inset-0 bg-stone-soft/85 grid place-items-center"><span className="flex flex-col items-center gap-1 text-[12px] text-ink/70"><Icon name="Lock" size={20} color="#A9A5A0" />{i * perScene} estrelas</span></span>}
+                    <span className={`absolute left-2 bottom-2 text-[12px] font-medium px-2 py-0.5 rounded-full ${open ? "bg-white/85" : "bg-white/60 text-ink/50"}`}>{s.name}</span>
+                  </button>); })}
               </div>
             </Card>
           </section>
@@ -585,27 +639,22 @@ const ChildView = ({ p, update, toast, celebrate }) => {
             </Card>
 
             <Card className="bg-white p-5">
-              <div className="flex items-center justify-between"><h2 className="text-[22px] font-normal">Meu calendário</h2><span className="text-[13px] text-ink/60">4 semanas</span></div>
-              <div className="mt-4"><MoodCalendar p={p} /></div>
-              <Card className="mt-4 p-4 pr-24 relative overflow-hidden" style={{ background: C.pink }}>
-                <p className="text-[13px] font-medium">Progresso do mês</p>
-                <p className="text-[19px] leading-snug mt-1 text-white" style={{ textShadow: "0 0 1px rgba(0,0,0,.05)" }}><span className="text-ink/80">Você fez missões em</span> <b className="font-medium text-ink">{daysWithMissions(p, 28)} dias!</b></p>
-                <div className="absolute -right-6 -bottom-8"><Mascot mood="celebrando" size={110} /></div>
-              </Card>
+              <div className="flex items-center gap-2"><h2 className="text-[22px] font-normal">Meu diário</h2><Icon name="Lock" size={16} color={C.mute} /></div>
+              <p className="text-[13px] text-ink/60 mt-1">Escreva o que quiser sobre o seu dia. Só a sua psicóloga lê, e o texto não aparece de novo neste aparelho.</p>
+              <form onSubmit={sendNote} className="mt-3">
+                <label><span className="sr-only">Texto do diário</span><textarea rows="4" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} placeholder="Hoje eu…" className={`${inputCls} py-3 resize-none`} /></label>
+                <Btn type="submit" className="w-full mt-3" disabled={!note.trim()}><Icon name="Send" size={17} /> Enviar para a psicóloga</Btn>
+              </form>
             </Card>
 
             <Card className="bg-white p-5">
-              <div className="flex items-baseline justify-between gap-2"><h2 className="text-[22px] font-normal">Meu quebra-cabeça</h2><span className="text-[14px] text-ink/60 whitespace-nowrap">{cur}/9</span></div>
-              <div className="relative aspect-square mt-4 rounded-[24px] overflow-hidden">
-                <PuzzleScene />
-                <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 gap-[3px] p-[3px]">
-                  {Array.from({ length: 9 }).map((_, i) => (
-                    <div key={i} className={`rounded-[14px] grid place-items-center transition-all duration-500 ${i < cur ? "bg-transparent" : i === cur ? "bg-lemon" : "bg-stone-soft"}`}>
-                      {i >= cur && <Icon name={i === cur ? "Star" : "Lock"} size={i === cur ? 26 : 20} color={i === cur ? C.ink : "#A9A5A0"} />}
-                    </div>))}
-                </div>
-              </div>
-              <p className="text-[13px] text-ink/60 mt-3">Cada {CLINIC_CONFIG.starsPerPiece} estrelas viram uma peça. Faltam {CLINIC_CONFIG.starsPerPiece - (stars % CLINIC_CONFIG.starsPerPiece)} para a próxima.</p>
+              <div className="flex items-center justify-between"><h2 className="text-[22px] font-normal">Meu calendário</h2><span className="text-[13px] text-ink/60">4 semanas</span></div>
+              <div className="mt-4"><MoodCalendar p={p} /></div>
+              <Card className="mt-4 p-4 pr-28 relative overflow-hidden" style={{ background: C.pink }}>
+                <p className="text-[13px] font-medium">Progresso do mês</p>
+                <p className="text-[19px] leading-snug mt-1"><span className="text-ink/80">Você fez missões em</span> <b className="font-medium text-ink">{daysWithMissions(p, 28)} dias!</b></p>
+                <CharImg id={p.look.character} kind="face" className="absolute -right-3 -bottom-4 w-28 h-28 object-cover" />
+              </Card>
             </Card>
           </aside>
         </div>
@@ -613,7 +662,7 @@ const ChildView = ({ p, update, toast, celebrate }) => {
 
       <Modal open={!!doing} onClose={() => setDoing(null)} title="Missão cumprida">
         {doing && <div>
-          <div className="flex justify-center"><Mascot mood="curioso" size={130} /></div>
+          <div className="flex justify-center"><span className="w-28 h-28 rounded-full overflow-hidden" style={{ background: shown.bg }}><CharImg id={p.look.character} kind="face" className="w-full h-full object-cover" /></span></div>
           <p className="text-[13px] text-ink/60 mt-3">{doing.title}</p>
           <p className="text-[22px] leading-snug mt-1">Como você se sentiu fazendo essa missão?</p>
           <div className="flex flex-wrap gap-2.5 mt-5">
@@ -625,19 +674,30 @@ const ChildView = ({ p, update, toast, celebrate }) => {
 
       <Modal open={!!done} onClose={() => setDone(null)} title="Parabéns" dark>
         {done && <div className="text-center">
-          <div className="relative flex justify-center">
-            <Mascot mood="celebrando" size={190} />
-            <Sparkle size={26} className="absolute left-[14%] top-[10%] twinkle" /><Sparkle size={16} className="absolute left-[22%] top-[40%] twinkle" style={{ animationDelay: "-1s" }} />
-            <Zigzag size={50} className="absolute right-[10%] top-0" />
+          <div className="relative h-[240px]">
+            <Character3D id={p.look.character} mood="celebrando" interactive={false} />
+            <Sparkle size={26} className="absolute left-[10%] top-[10%] twinkle" /><Sparkle size={16} className="absolute left-[20%] top-[44%] twinkle" style={{ animationDelay: "-1s" }} />
+            <Zigzag size={50} className="absolute right-[8%] top-0" />
           </div>
-          <h2 className="text-[40px] leading-[1.05] font-normal mt-4">Parabéns!<br />Missão cumprida</h2>
+          <h2 className="text-[40px] leading-[1.05] font-normal mt-2">Missão cumprida!</h2>
           <div className="grid grid-cols-3 gap-3 mt-7">
-            {[[C.lemon, "Star", `+${done.m.stars} estrela${done.m.stars > 1 ? "s" : ""}`], [C.pink, "Puzzle", done.piece ? "Peça nova!" : "Quebra-cabeça"], [C.baby, "Flame", `${streak(p)} dia${streak(p) === 1 ? "" : "s"} seguido${streak(p) === 1 ? "" : "s"}`]].map(([bg, ic, l]) => (
+            {[[C.lemon, "Star", `+${done.m.stars} estrela${done.m.stars > 1 ? "s" : ""}`], [C.pink, "Image", done.scene ? `Cenário ${done.scene.name}!` : "Cenários"], [C.baby, "Flame", `${streak(p)} dia${streak(p) === 1 ? "" : "s"} seguido${streak(p) === 1 ? "" : "s"}`]].map(([bg, ic, l]) => (
               <div key={l} className="flex flex-col items-center gap-2"><span className="w-full aspect-square rounded-[22px] grid place-items-center" style={{ background: bg }}><Icon name={ic} size={30} color="#fff" strokeWidth={2.6} /></span><span className="text-[13px]">{l}</span></div>))}
           </div>
-          {done.levelUp && <p className="mt-5 text-[15px] bg-white/15 rounded-2xl py-2.5">Você subiu para o nível {level}!</p>}
+          {done.scene && <p className="mt-5 text-[15px] bg-white/15 rounded-2xl py-2.5 px-3">Você liberou o cenário {done.scene.name}. Escolha ele em “Meus cenários”.</p>}
+          {done.levelUp && <p className="mt-3 text-[15px] bg-white/15 rounded-2xl py-2.5">Você subiu para o nível {level}!</p>}
           <Btn variant="lime" className="w-full mt-6" onClick={() => setDone(null)}>Continuar</Btn>
         </div>}
+      </Modal>
+
+      <Modal open={pickChar} onClose={() => setPickChar(false)} title="Escolher personagem">
+        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Personagens">
+          {CHARACTERS.map(c => { const on = charOf(p.look.character).id === c.id; return (
+            <button key={c.id} role="radio" aria-checked={on} onClick={() => { setLook("character", c.id); setPickChar(false); toast(`${c.name} escolhido!`, "Sparkles", C.lime); }}
+              className={`rounded-[22px] p-3 flex flex-col items-center gap-2 transition ${on ? "bg-violet text-white" : "bg-white hover:bg-[#F4F1FF]"}`}>
+              <CharImg id={c.id} className="w-full aspect-square object-contain" /><span className="text-[14px] font-medium">{c.name}</span>
+            </button>); })}
+        </div>
       </Modal>
     </div>
   );
@@ -703,7 +763,7 @@ const ParentView = ({ p, update, toast }) => {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
       <div className="flex items-center gap-4 flex-wrap">
         <EditableAvatar p={p} size={72} update={update} toast={toast} />
-        <div><h1 className="text-[clamp(2rem,4.5vw,2.8rem)] leading-tight font-normal">Missões do {p.name}</h1><p className="text-ink/60">Acompanhe as tarefas de casa combinadas na terapia e ajude quando precisar.</p></div>
+        <div><h1 className="text-[clamp(2rem,4.5vw,2.8rem)] leading-tight font-normal">Missões de {p.name}</h1><p className="text-ink/60">Acompanhe as tarefas de casa combinadas na terapia e ajude quando precisar.</p></div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
@@ -733,7 +793,7 @@ const ParentView = ({ p, update, toast }) => {
                     const on = m.days.includes(d.getDay()) && m.start <= dk(d), e = entry(p, d, m.id);
                     if (!on) return <td key={dk(d)}><div className="w-full max-w-[56px] mx-auto aspect-square rounded-[14px] border-[1.5px] border-dashed border-stone" title="Sem missão neste dia" /></td>;
                     const s = e?.done ? (e.parentOk ? "ok" : "done") : (dk(d) === dk(TODAY) ? "today" : "miss");
-                    const lbl = { ok: "Feito e confirmado", done: "Feito pela criança — toque para confirmar", today: "Pendente hoje — toque se fizeram juntos", miss: "Não realizado — toque se fizeram juntos" }[s];
+                    const lbl = { ok: "Feito e confirmado", done: `Feito por ${p.name} — toque para confirmar`, today: "Pendente hoje — toque se fizeram juntos", miss: "Não realizado — toque se fizeram juntos" }[s];
                     return <td key={dk(d)}><button onClick={() => cell(d, m)} title={lbl} aria-label={`${m.title}, ${fmtDay(d)}: ${lbl}`} className="relative block w-full max-w-[56px] mx-auto aspect-square rounded-[14px] grid place-items-center transition hover:scale-105"
                       style={{ background: s === "ok" ? C.lime : s === "today" ? "#fff" : s === "miss" ? C.soft : "transparent", border: s === "today" ? `1.5px solid ${C.violet}` : "none" }}>
                       {s === "ok" && <Icon name="CheckCheck" size={22} strokeWidth={2.6} />}
@@ -748,7 +808,7 @@ const ParentView = ({ p, update, toast }) => {
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3 text-[12px] text-ink/70">
           <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-lime" />Feito e confirmado</span>
-          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-lemon relative"><span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet" /></span>Feito pela criança (carinha = como se sentiu)</span>
+          <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-lemon relative"><span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet" /></span>Feito por {p.name} (carinha = como se sentiu)</span>
           <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-white border-[1.5px] border-violet" />Pendente hoje</span>
           <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-md bg-stone-soft" />Não realizado</span>
         </div>
@@ -796,8 +856,8 @@ const MissionForm = ({ onAdd }) => {
       <div><span className="block text-[13px] text-ink/70 mb-1.5">Recompensa</span><div className="flex gap-2">{[1,2,3].map(n => <Chip key={n} on={f.stars === n} onClick={() => set("stars", n)}>{n} estrela{n > 1 ? "s" : ""}</Chip>)}</div></div>
       <div><span className="block text-[13px] text-ink/70 mb-1.5">Dias da semana *</span>
         <div className="flex gap-1.5 flex-wrap">{WD.map((w, i) => { const on = f.days.includes(i); return <Chip key={w} on={on} className="!px-0 w-12" onClick={() => set("days", on ? f.days.filter(x => x !== i) : [...f.days, i].sort())}>{w}</Chip>; })}</div></div>
-      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">O que a criança vê *</span><textarea rows="2" className={`${inputCls} py-3`} value={f.kid} onChange={e => set("kid", e.target.value)} /></label>
-      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Orientação para os pais</span><textarea rows="2" className={`${inputCls} py-3`} value={f.tip} onChange={e => set("tip", e.target.value)} /></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">O que o jovem vê *</span><textarea rows="2" className={`${inputCls} py-3`} value={f.kid} onChange={e => set("kid", e.target.value)} /></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Orientação para a família</span><textarea rows="2" className={`${inputCls} py-3`} value={f.tip} onChange={e => set("tip", e.target.value)} /></label>
       <Btn variant="lime" type="submit" className="w-full" disabled={!ok}>Atribuir missão</Btn>
     </form>
   );
@@ -818,9 +878,9 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
       {head}
       <Card className="bg-white p-8 sm:p-12 mt-8 text-center">
-        <div className="w-40 mx-auto"><Mascot mood="acolhedor" size="100%" /></div>
+        <div className="flex justify-center items-end gap-1 h-40">{CHARACTERS.map(c => <CharImg key={c.id} id={c.id} className="h-full w-auto max-w-[24%] object-contain" />)}</div>
         <h2 className="text-[32px] font-normal mt-4">Vamos começar?</h2>
-        <p className="text-ink/60 mt-2 max-w-md mx-auto">Cadastre o primeiro paciente. Você recebe um código para enviar à família, que cria a conta e conecta a criança.</p>
+        <p className="text-ink/60 mt-2 max-w-md mx-auto">Cadastre o primeiro paciente. Você recebe um código para enviar ao jovem ou à família, que cria a conta e conecta o perfil.</p>
         {admin && admin.createPatient && <Btn variant="lime" className="mt-6" onClick={() => setNewPat(true)}><Icon name="UserPlus" size={18} /> Cadastrar paciente</Btn>}
       </Card>
       {newPatModal}
@@ -833,6 +893,9 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
   const conf = doneN ? Math.round(confN / doneN * 100) : 0;
   const add = f => { update(p.id, q => ({ ...q, missions: [...q.missions, { ...f, id: uid(), start: dk(TODAY) }] })); setAdding(false); toast(`Missão "${f.title}" enviada para ${p.name}.`, "Send"); };
   const remove = id => { update(p.id, q => ({ ...q, missions: q.missions.filter(m => m.id !== id) })); setRm(null); toast("Missão encerrada. O histórico foi mantido.", "Archive", C.stone); };
+  const parentsOn = p.parentsOn !== false;
+  const setParents = v => { update(p.id, q => ({ ...q, parentsOn: v })); toast(v ? `Visão dos pais ligada para ${p.name}.` : `Visão dos pais desligada para ${p.name}.`, v ? "Users" : "UserX", v ? C.lime : C.stone); };
+  const diary = [...(p.diary || [])].sort((a, b) => (b.at || b.date).localeCompare(a.at || a.date));
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in">
@@ -857,6 +920,10 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
           <h2 className="text-[40px] font-normal leading-tight mt-3">{p.name}</h2>
           <p className="text-ink/60 text-[14px]">{p.age != null && p.age !== "" ? `${p.age} anos` : "Idade não informada"}{p.guardian ? ` · responsável: ${p.guardian}` : ""}</p>
           {admin && admin.invite && <InviteBox p={p} admin={admin} />}
+          <Card className="mt-4 p-4 text-left flex items-center gap-3" style={{ background: C.soft }}>
+            <div className="flex-1"><p className="font-medium">Visão dos pais</p><p className="text-[12px] text-ink/60">{parentsOn ? "A família vê a semana, confirma missões e troca recados com você." : "Só o jovem usa o app. A aba Pais fica escondida."}</p></div>
+            <Switch on={parentsOn} onClick={() => setParents(!parentsOn)} label={`Visão dos pais para ${p.name}`} />
+          </Card>
           <div className="grid grid-cols-2 gap-3 mt-6 text-left">
             <Card className="p-4 min-h-[128px] relative overflow-hidden" style={{ background: C.stone }}>
               <p className="text-[13px] font-medium text-ink/70">Missões ativas</p><p className="text-[40px] leading-none mt-2">{p.missions.length}</p>
@@ -872,7 +939,7 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
             <div className="mt-2">
               <PillBar label="Adesão (7 dias)" pct={s7.pct} />
               <PillBar label="Adesão (14 dias)" pct={s14.pct} />
-              <PillBar label="Confirmadas pelos pais" pct={conf} />
+              {parentsOn && <PillBar label="Confirmadas pela família" pct={conf} />}
               <PillBar label="Vs. semana anterior" pct={Math.min(100, Math.abs(s7.pct - prev.pct))} color={s7.pct >= prev.pct ? C.lime : C.pink} />
             </div>
             <p className="text-[12px] text-ink/60 mt-2">Semana anterior: {prev.pct}% · esta semana: {s7.pct}% ({s7.pct >= prev.pct ? "subiu" : "caiu"} {Math.abs(s7.pct - prev.pct)} pts).</p>
@@ -882,7 +949,7 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
         <div className="space-y-6">
           <Card className="p-5 sm:p-6 text-white" style={{ background: C.deep }}>
             <h2 className="text-[24px] font-normal">Evolução diária</h2>
-            <p className="text-[14px] text-white/70">Missões do dia realizadas nos últimos 14 dias, com o humor que a criança marcou.</p>
+            <p className="text-[14px] text-white/70">Missões do dia realizadas nos últimos 14 dias, com o humor que o jovem marcou.</p>
             <div className="grid gap-1 sm:gap-2 mt-5" style={{ gridTemplateColumns: "repeat(14,minmax(0,1fr))" }}>
               {days14.map(d => { const s = dayStats(p, d); const pct = s.total ? s.done / s.total * 100 : 0; const m = p.moods[dk(d)]; return (
                 <div key={dk(d)} className="flex flex-col items-center gap-1.5" title={`${fmtDay(d)}: ${s.done}/${s.total}`}>
@@ -920,7 +987,7 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
         <Card className="bg-white p-5 sm:p-6">
           <h2 className="text-[24px] font-normal">Como se sente ao fazer as missões</h2>
-          <p className="text-[14px] text-ink/60">Escolha da criança ao concluir cada missão ({feelN} respostas).</p>
+          <p className="text-[14px] text-ink/60">Escolha do jovem ao concluir cada missão ({feelN} respostas).</p>
           <div className="mt-3">
             {MOODS.map(m => { const pct = feelN ? Math.round((feel[m.id] || 0) / feelN * 100) : 0; return (
               <div key={m.id} className="flex items-center gap-3"><MoodTile kind={m.id} size={32} /><div className="flex-1"><PillBar label={m.label} pct={pct} color={m.tile} /></div></div>); })}
@@ -928,9 +995,23 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
         </Card>
         <Card className="bg-white p-5 sm:p-6">
           <h2 className="text-[24px] font-normal">Recados com a família</h2>
+          {!parentsOn && <p className="text-[13px] text-ink/60 mt-1">A visão dos pais está desligada: a família não vê estes recados.</p>}
           <div className="mt-4"><Thread p={p} me="psi" update={update} toast={toast} /></div>
         </Card>
       </div>
+
+      <Card className="bg-white p-5 sm:p-6 mt-6">
+        <div className="flex items-center gap-2"><h2 className="text-[24px] font-normal">Diário de {p.name}</h2><Icon name="Lock" size={18} color={C.mute} /></div>
+        <p className="text-[14px] text-ink/60">Só você lê. O texto não aparece para a família nem fica visível no aparelho do jovem.</p>
+        <div className="mt-4 space-y-3 max-h-[420px] overflow-y-auto pr-1">
+          {diary.length === 0 && <p className="text-sm text-ink/60">Nenhum registro no diário ainda.</p>}
+          {diary.map((d, i) => (
+            <div key={d.id || i} className="flex gap-3 items-start rounded-[22px] p-4" style={{ background: "#F4F1FF" }}>
+              {d.mood ? <MoodTile kind={d.mood} size={36} /> : <span className="w-9 h-9 rounded-xl bg-white grid place-items-center shrink-0"><Icon name="PenLine" size={16} color={C.violet} /></span>}
+              <div className="flex-1"><p className="text-[12px] text-ink/60">{fmtDay(fromKey(d.date))}{d.at ? ` · ${new Date(d.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}{d.mood ? ` · ${moodOf(d.mood).label}` : ""}</p><p className="text-[15px] mt-0.5 whitespace-pre-wrap break-words">{d.text}</p></div>
+            </div>))}
+        </div>
+      </Card>
 
       <Modal open={adding} onClose={() => setAdding(false)} title={`Nova missão para ${p.name}`}><MissionForm onAdd={add} /></Modal>
       {newPatModal}
@@ -942,45 +1023,32 @@ const PsychView = ({ patients, update, toast, selId, setSelId, psiPhoto, setPsiP
 // =====================================================================
 // PEÇAS COMPARTILHADAS: novo paciente e convite
 // =====================================================================
-const LOOK_OPTS = {
-  bg: [C.lemon, C.pink, C.baby, C.lime],
-  skin: ["#F6D2B8", "#F2C29B", "#E8B48E", "#C98B62", "#8D5A3B"],
-  hair: ["#2B1A10", "#5B3420", "#16122B", "#C47A2C"],
-  shirt: [C.violet, C.hot, C.lime, C.baby],
-  style: [["short", "Curto"], ["curly", "Cacheado"], ["long", "Comprido"]],
-};
-const DEFAULT_LOOK = { bg: C.lemon, skin: "#F2C29B", hair: "#5B3420", shirt: C.violet, style: "short" };
-const Swatches = ({ label, list, value, onPick }) => (
-  <div><span className="block text-[13px] text-ink/70 mb-1.5">{label}</span>
-    <div className="flex gap-2 flex-wrap">{list.map(c => (
-      <button type="button" key={c} aria-label={`${label} ${c}`} aria-pressed={value === c} onClick={() => onPick(c)}
-        className={`w-11 h-11 rounded-2xl transition ${value === c ? "ring-[3px] ring-violet ring-offset-2" : ""}`} style={{ background: c }} />))}</div></div>
-);
+const DEFAULT_LOOK = { character: CHARACTERS[0].id, scene: SCENES[0].id };
 const NewPatientForm = ({ onCreate }) => {
-  const [f, setF] = useState({ name: "", age: "", guardian: "", look: { ...DEFAULT_LOOK } });
+  const [f, setF] = useState({ name: "", age: "", guardian: "", parentsOn: true, look: { ...DEFAULT_LOOK } });
   const [busy, setBusy] = useState(false);
-  const setLook = (k, v) => setF(s => ({ ...s, look: { ...s.look, [k]: v } }));
   const ok = f.name.trim().length > 0;
   const submit = async e => {
     e.preventDefault(); if (!ok || busy) return;
     setBusy(true);
-    await onCreate({ name: f.name.trim(), age: f.age ? Number(f.age) : null, guardian: f.guardian.trim(), look: f.look });
+    await onCreate({ name: f.name.trim(), age: f.age ? Number(f.age) : null, guardian: f.guardian.trim(), look: f.look, parentsOn: f.parentsOn });
     setBusy(false);
   };
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="flex justify-center"><KidAvatar look={f.look} size={110} /></div>
-      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Nome da criança *</span><input className={inputCls} value={f.name} maxLength={80} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></label>
+      <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Nome do jovem *</span><input className={inputCls} value={f.name} maxLength={80} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></label>
       <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
         <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Idade</span><input className={inputCls} inputMode="numeric" value={f.age} onChange={e => setF(s => ({ ...s, age: e.target.value.replace(/\D/g, "").slice(0, 2) }))} /></label>
-        <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Responsável</span><input className={inputCls} placeholder="ex.: Mãe e pai" value={f.guardian} onChange={e => setF(s => ({ ...s, guardian: e.target.value }))} /></label>
+        <label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">Responsável</span><input className={inputCls} placeholder="ex.: Mãe" value={f.guardian} onChange={e => setF(s => ({ ...s, guardian: e.target.value }))} /></label>
       </div>
-      <p className="text-[15px] font-medium pt-1">Avatar (aparece até a família colocar uma foto)</p>
-      <Swatches label="Fundo" list={LOOK_OPTS.bg} value={f.look.bg} onPick={v => setLook("bg", v)} />
-      <Swatches label="Pele" list={LOOK_OPTS.skin} value={f.look.skin} onPick={v => setLook("skin", v)} />
-      <Swatches label="Cabelo" list={LOOK_OPTS.hair} value={f.look.hair} onPick={v => setLook("hair", v)} />
-      <div><span className="block text-[13px] text-ink/70 mb-1.5">Tipo de cabelo</span><div className="flex gap-2 flex-wrap">{LOOK_OPTS.style.map(([v, l]) => <Chip key={v} on={f.look.style === v} onClick={() => setLook("style", v)}>{l}</Chip>)}</div></div>
-      <Swatches label="Camiseta" list={LOOK_OPTS.shirt} value={f.look.shirt} onPick={v => setLook("shirt", v)} />
+      <div><span className="block text-[13px] text-ink/70 mb-1.5">Personagem inicial (o jovem pode trocar depois)</span>
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Personagem inicial">{CHARACTERS.map(c => { const on = f.look.character === c.id; return (
+          <button type="button" key={c.id} role="radio" aria-checked={on} aria-label={c.name} onClick={() => setF(s => ({ ...s, look: { ...s.look, character: c.id } }))}
+            className={`rounded-2xl overflow-hidden aspect-square transition ${on ? "ring-[3px] ring-violet ring-offset-2" : ""}`} style={{ background: C.soft }}><CharImg id={c.id} kind="face" className="w-full h-full object-cover" /></button>); })}</div></div>
+      <div className="flex items-center gap-3 rounded-2xl p-4" style={{ background: C.soft }}>
+        <div className="flex-1"><p className="font-medium">Visão dos pais</p><p className="text-[12px] text-ink/60">A família acompanha a semana e troca recados. Dá para mudar depois.</p></div>
+        <Switch on={f.parentsOn} onClick={() => setF(s => ({ ...s, parentsOn: !s.parentsOn }))} label="Visão dos pais" />
+      </div>
       <Btn variant="lime" type="submit" className="w-full" disabled={!ok || busy}>{busy ? "Salvando…" : "Cadastrar paciente"}</Btn>
     </form>
   );
@@ -1145,15 +1213,17 @@ const AdminView = ({ admin, selfId }) => {
 // =====================================================================
 const bus = { toast: () => {} };
 const ROLES = [
-  { id: "crianca", label: "Criança", icon: "Gamepad2" },
+  { id: "crianca", label: "Jovem", icon: "Gamepad2" },
   { id: "pais", label: "Pais", icon: "Users" },
   { id: "psi", label: "Psicóloga", icon: "ClipboardList" },
   { id: "admin", label: "Admin", icon: "ShieldCheck" },
 ];
 const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "pais", "psi"], footer, headerRight, admin, me, adminView }) => {
-  const avail = ROLES.filter(r => roles.includes(r.id));
-  const [role, setRole] = useState(() => { const h = location.hash.slice(1); return avail.some(r => r.id === h) ? h : avail[0].id; });
   const [pid, setPid] = useState(patients[0] && patients[0].id);
+  const cur = patients.find(x => x.id === pid) || patients[0];
+  const avail = ROLES.filter(r => roles.includes(r.id) && !(r.id === "pais" && cur && cur.parentsOn === false));
+  const [roleRaw, setRole] = useState(() => location.hash.slice(1));
+  const role = avail.some(r => r.id === roleRaw) ? roleRaw : avail[0].id;
   const [toasts, setToasts] = useState([]);
   const [burst, setBurst] = useState(0);
   const toast = (text, icon, color) => { const id = Date.now() + Math.random(); setToasts(t => [...t, { id, text, icon, color }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3600); };
@@ -1177,7 +1247,7 @@ const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "p
             </div>)}
           <div className="flex items-center gap-2">
             {role !== "psi" && patients.length > 1 && (
-              <label className={`flex items-center gap-2 text-[13px] ${dark ? "text-white/80" : "text-ink/60"}`}>Criança
+              <label className={`flex items-center gap-2 text-[13px] ${dark ? "text-white/80" : "text-ink/60"}`}>Jovem
                 <select value={p ? p.id : ""} onChange={e => setPid(e.target.value)} className={`min-h-[40px] rounded-full px-3 text-[14px] font-medium border-[1.5px] ${dark ? "bg-transparent text-white border-white/40" : "bg-white text-ink border-violet"}`}>
                   {patients.map(x => <option key={x.id} value={x.id} className="text-ink">{x.name}</option>)}
                 </select></label>)}
@@ -1201,7 +1271,7 @@ const Shell = ({ patients, update, psiPhoto, setPsiPhoto, roles = ["crianca", "p
 // =====================================================================
 // MODO DEMONSTRAÇÃO (sem banco configurado): dados fictícios neste navegador
 // =====================================================================
-const STORE = "missoes-florescer-v2";
+const STORE = "missoes-florescer-v3";
 const loadDemo = () => { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.patients)) return s.patients; } catch (e) {} return buildSeed(); };
 const DemoApp = () => {
   const [patients, setPatients] = useState(loadDemo);
@@ -1209,7 +1279,7 @@ const DemoApp = () => {
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ patients })); } catch (e) {} }, [patients]);
   useEffect(() => { try { psiPhoto ? localStorage.setItem(STORE + "-psi-foto", psiPhoto) : localStorage.removeItem(STORE + "-psi-foto"); } catch (e) {} }, [psiPhoto]);
   const update = (id, fn) => setPatients(ps => ps.map(p => p.id === id ? fn(p) : p));
-  const admin = { createPatient: async d => { const n = { ...d, id: uid(), missions: [], log: {}, moods: {}, msgs: [] }; setPatients(ps => [...ps, n]); bus.toast(`${d.name} cadastrado!`, "UserPlus", C.lime); return n; } };
+  const admin = { createPatient: async d => { const n = { ...d, id: uid(), missions: [], log: {}, moods: {}, msgs: [], diary: [] }; setPatients(ps => [...ps, n]); bus.toast(`${d.name} cadastrado!`, "UserPlus", C.lime); return n; } };
   return <Shell patients={patients} update={update} psiPhoto={psiPhoto} setPsiPhoto={setPsiPhoto} admin={admin}
     footer={<><span>Modo demonstração: pacientes e registros fictícios, salvos só neste navegador.</span><button onClick={() => { setPatients(buildSeed()); bus.toast("Demonstração reiniciada.", "RotateCcw", C.stone); }} className="underline min-h-[44px]">Reiniciar demonstração</button></>} />;
 };
@@ -1251,7 +1321,7 @@ async function loadAll(userId) {
   if (e2) throw e2;
   const ids = pats.map(x => x.id);
   const since = dk(addDays(TODAY, -90));
-  let ms = [], lg = [], md = [], msg = [], fl = [], before = [];
+  let ms = [], lg = [], md = [], msg = [], fl = [], before = [], dy = [];
   if (ids.length) {
     [ms, lg, md, msg, fl, before] = await Promise.all([
       fetchAll(() => sb.from("missions").select("*").in("patient_id", ids).eq("active", true).order("created_at")),
@@ -1261,11 +1331,14 @@ async function loadAll(userId) {
       prof.role === "psi" ? fetchAll(() => sb.from("family_links").select("patient_id").in("patient_id", ids)) : Promise.resolve([]),
       sb.rpc("stars_before", { since }).then(r => { if (r.error) throw r.error; return r.data || []; }),
     ]);
+    // diário: só a psicóloga consegue ler (regra do banco); se a tabela ainda não existir, segue sem ele
+    if (prof.role === "psi") dy = await fetchAll(() => sb.from("diary").select("*").in("patient_id", ids).order("created_at")).catch(e => { console.warn("diário indisponível", e); return []; });
   }
   const urls = await signedUrls([...pats.map(x => x.photo_path), prof.photo_path]);
   const byP = {};
   pats.forEach(x => { byP[x.id] = { id: x.id, name: x.name, age: x.age, guardian: x.guardian || "", look: { ...DEFAULT_LOOK, ...(x.look || {}) },
-    photo: urls[x.photo_path] || null, invite: x.invite_code, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [] }; });
+    photo: urls[x.photo_path] || null, invite: x.invite_code, parentsOn: x.parents_on !== false, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [], diary: [] }; });
+  dy.forEach(d => byP[d.patient_id] && byP[d.patient_id].diary.push({ id: d.id, date: dk(new Date(d.created_at)), at: d.created_at, mood: d.mood, text: d.body }));
   ms.forEach(m => byP[m.patient_id] && byP[m.patient_id].missions.push({ id: m.id, title: m.title, cat: m.cat, art: m.art, stars: m.stars, kid: m.kid, tip: m.tip, days: m.days, start: m.start }));
   lg.forEach(l => { const q = byP[l.patient_id]; if (!q) return; (q.log[l.day] = q.log[l.day] || {})[l.mission_id] = { done: l.done, by: l.done_by, feeling: l.feeling, parentOk: l.parent_ok, stars: l.stars }; });
   md.forEach(m => { if (byP[m.patient_id]) byP[m.patient_id].moods[m.day] = m.mood; });
@@ -1299,6 +1372,13 @@ async function syncPatient(o, n) {
   // recados novos
   const newMsgs = n.msgs.slice(o.msgs.length);
   if (newMsgs.length) run(sb.from("messages").insert(newMsgs.map(m => ({ patient_id: n.id, sender: m.from, body: m.text }))));
+  // diário (só envia; quem lê é a psicóloga)
+  const newNotes = (n.diary || []).slice((o.diary || []).length);
+  if (newNotes.length) run(sb.from("diary").insert(newNotes.map(d => ({ patient_id: n.id, mood: d.mood || null, body: d.text }))));
+  // personagem e cenário escolhidos
+  if ((n.look.character !== o.look.character) || (n.look.scene !== o.look.scene)) run(sb.rpc("set_patient_avatar", { p: n.id, ch: n.look.character || null, sc: n.look.scene || null }));
+  // visão dos pais (decisão da psicóloga)
+  if (n.parentsOn !== o.parentsOn) run(sb.from("patients").update({ parents_on: n.parentsOn }).eq("id", n.id));
   // missões novas / encerradas
   const oldIds = new Set(o.missions.map(m => m.id)), newIds = new Set(n.missions.map(m => m.id));
   const added = n.missions.filter(m => !oldIds.has(m.id));
@@ -1323,11 +1403,11 @@ async function syncPatient(o, n) {
 
 const Field = ({ label, ...p }) => (<label className="block"><span className="block text-[13px] text-ink/70 mb-1.5">{label}</span><input className={inputCls} {...p} /></label>);
 
-// tela de entrada no estilo da referência: metade amarela com a Pipoca gigante
+// tela de entrada: metade amarela com a turma de personagens
 const AuthLayout = ({ mood = "calmo", title, children }) => (
   <div className="min-h-screen md:grid md:grid-cols-2">
     <div className="relative bg-lemon overflow-hidden h-[38vh] min-h-[230px] md:h-auto md:min-h-screen">
-      <div className="absolute left-1/2 -translate-x-1/2 bottom-[-18%] w-[105%] max-w-[420px] md:max-w-[640px] md:w-[88%] md:bottom-[-10%]"><Mascot mood={mood} size="100%" /></div>
+      <div className="absolute inset-x-0 bottom-12 md:bottom-[12%] top-16 flex items-end justify-center gap-0 px-2">{CHARACTERS.map((c, i) => <div key={c.id} className="floaty h-full max-w-[25%] flex items-end" style={{ animationDelay: `${-i * 1.1}s` }}><CharImg id={c.id} className="max-h-full w-auto object-contain" /></div>)}</div>
       <div className="absolute z-10 top-5 left-5 flex items-center gap-2.5 bg-lemon/80 rounded-full pr-3"><Logo /><span className="text-[17px] font-medium">{CLINIC_CONFIG.appName}</span></div>
       <Sparkle size={30} color={C.violet} className="absolute right-[14%] top-[18%] twinkle" /><Sparkle size={18} color={C.violet} className="absolute left-[16%] top-[34%] twinkle" style={{ animationDelay: "-1.2s" }} />
     </div>
@@ -1390,7 +1470,7 @@ const AuthScreen = ({ recovery, onRecovered }) => {
     <AuthLayout title={title} mood={mode === "signup" ? "acolhedor" : needsCode ? "curioso" : "calmo"}>
       <form onSubmit={submit} className="space-y-3 mt-6">
         {mode === "signup" && <div><span className="block text-[13px] text-ink/70 mb-1.5">Quem é você?</span><div className="grid grid-cols-2 gap-2">
-          <Chip on={f.kind === "familia"} onClick={() => setF(s => ({ ...s, kind: "familia" }))}>Família</Chip>
+          <Chip on={f.kind === "familia"} onClick={() => setF(s => ({ ...s, kind: "familia" }))}>Jovem ou família</Chip>
           <Chip on={f.kind === "psi"} onClick={() => setF(s => ({ ...s, kind: "psi" }))}>Psicóloga</Chip></div></div>}
         {mode === "signup" && <Field label={f.kind === "psi" ? "Seu nome (como as famílias vão ver)" : "Seu nome"} autoComplete="name" value={f.name} onChange={set("name")} placeholder={f.kind === "psi" ? "Dra. Nome Sobrenome" : ""} required />}
         {mode === "signup" && f.kind === "psi" && <Field label="CRP" value={f.crp} onChange={set("crp")} placeholder="CRP 00/00000" required />}
@@ -1400,7 +1480,7 @@ const AuthScreen = ({ recovery, onRecovered }) => {
         {mode === "signup" && (
           <label className="flex gap-3 items-start text-[13px] text-ink/80 pt-1 cursor-pointer">
             <input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-0.5 w-5 h-5 accent-[#7B5CF5] shrink-0" />
-            <span>{f.kind === "psi" ? "Sou psicóloga com registro ativo no CRP e concordo com os termos de uso do app" : "Sou responsável pela criança e autorizo o uso dos dados registrados no app para o acompanhamento terapêutico"}{CLINIC_CONFIG.privacyUrl ? <>, conforme a <a href={CLINIC_CONFIG.privacyUrl} target="_blank" rel="noopener" className="underline">Política de Privacidade</a></> : ""}.</span>
+            <span>{f.kind === "psi" ? "Sou psicóloga com registro ativo no CRP e concordo com os termos de uso do app" : "Sou o jovem em acompanhamento ou o responsável por ele e autorizo o uso dos dados registrados no app para o acompanhamento terapêutico"}{CLINIC_CONFIG.privacyUrl ? <>, conforme a <a href={CLINIC_CONFIG.privacyUrl} target="_blank" rel="noopener" className="underline">Política de Privacidade</a></> : ""}.</span>
           </label>)}
         {err && <p role="alert" className="text-[14px] bg-pink rounded-2xl px-4 py-3">{err}</p>}
         {info && <p role="status" className="text-[14px] bg-lime rounded-2xl px-4 py-3">{info}</p>}
@@ -1424,7 +1504,7 @@ const JoinForm = ({ onJoined, compact }) => {
     const { error } = await sb.rpc("join_patient", { code });
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
-    bus.toast("Pronto! Criança conectada.", "CheckCircle2", C.lime);
+    bus.toast("Pronto! Perfil conectado.", "CheckCircle2", C.lime);
     onJoined();
   };
   return (
@@ -1452,7 +1532,7 @@ const PsiRequest = ({ onRequest }) => {
 
 const Loading = ({ text = "Carregando…" }) => (
   <div className="min-h-screen bg-violet text-white grid place-items-center text-center px-6">
-    <div><div className="w-40 mx-auto floaty"><Mascot mood="curioso" size="100%" /></div><p className="text-[20px] mt-4">{text}</p></div>
+    <div><div className="w-40 h-40 mx-auto floaty"><CharImg id={CHARACTERS[0].id} className="w-full h-full object-contain" /></div><p className="text-[20px] mt-4">{text}</p></div>
   </div>
 );
 
@@ -1483,7 +1563,7 @@ const OnlineApp = () => {
     if (!userId) return;
     let t; const again = () => { clearTimeout(t); t = setTimeout(load, 1200); };
     const ch = sb.channel("mudancas-" + userId);
-    ["logs", "moods", "messages", "missions"].forEach(table => ch.on("postgres_changes", { event: "*", schema: "public", table }, again));
+    ["logs", "moods", "messages", "missions", "diary"].forEach(table => ch.on("postgres_changes", { event: "*", schema: "public", table }, again));
     ch.subscribe();
     const vis = () => { if (document.visibilityState === "visible") again(); };
     document.addEventListener("visibilitychange", vis);
@@ -1546,9 +1626,11 @@ const OnlineApp = () => {
       bus.toast("Perfil atualizado!", "Check", C.lime); return true;
     },
     createPatient: async d => {
-      const { data, error } = await sb.from("patients").insert({ name: d.name, age: d.age, guardian: d.guardian, look: d.look }).select().single();
+      const row = { name: d.name, age: d.age, guardian: d.guardian, look: d.look };
+      if (d.parentsOn === false) row.parents_on = false;
+      const { data, error } = await sb.from("patients").insert(row).select().single();
       if (error) { bus.toast(errMsg(error), "AlertCircle", C.pink); return null; }
-      const n = { id: data.id, name: data.name, age: data.age, guardian: data.guardian || "", look: { ...DEFAULT_LOOK, ...data.look }, photo: null, invite: data.invite_code, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [] };
+      const n = { id: data.id, name: data.name, age: data.age, guardian: data.guardian || "", look: { ...DEFAULT_LOOK, ...data.look }, photo: null, invite: data.invite_code, parentsOn: data.parents_on !== false, families: 0, starsBefore: 0, missions: [], log: {}, moods: {}, msgs: [], diary: [] };
       commit([...ref.current.patients, n]); bus.toast(`${n.name} cadastrado! Agora envie o código para a família.`, "UserPlus", C.lime); return n;
     },
     regenerate: async id => {
@@ -1573,7 +1655,7 @@ const OnlineApp = () => {
     </AuthLayout>);
   if (!isPsi && !isAdmin && patients.length === 0) return (
     <AuthLayout title="Quase lá!" mood="curioso">
-      <p className="text-center text-ink/70 mt-2">Olá, {profile.name}! Digite o código que a psicóloga enviou para conectar a criança.</p>
+      <p className="text-center text-ink/70 mt-2">Olá, {profile.name}! Digite o código que a psicóloga enviou para conectar o seu perfil.</p>
       <JoinForm onJoined={load} />
       <PsiRequest onRequest={requestPsi} />
       <Btn variant="outline" className="w-full mt-3" onClick={() => sb.auth.signOut()}>Sair</Btn>
@@ -1585,8 +1667,8 @@ const OnlineApp = () => {
         roles={[...(isPsi ? ["psi"] : patients.length ? ["crianca", "pais"] : []), ...(isAdmin ? ["admin"] : [])]}
         headerRight={dark => <button onClick={() => sb.auth.signOut()} aria-label="Sair" title="Sair" className={`w-11 h-11 rounded-full grid place-items-center ${dark ? "hover:bg-white/15" : "hover:bg-white"}`}><Icon name="LogOut" size={20} /></button>}
         footer={<><span>Conectado como {session.user.email}. Os dados são salvos com segurança e sincronizados entre os aparelhos.</span>
-          <span className="flex gap-4">{!isPsi && <button onClick={() => setJoinOpen(true)} className="underline min-h-[44px]">Conectar outra criança</button>}<button onClick={() => sb.auth.signOut()} className="underline min-h-[44px]">Sair</button></span></>} />
-      <Modal open={joinOpen} onClose={() => setJoinOpen(false)} title="Conectar outra criança"><JoinForm compact onJoined={() => { setJoinOpen(false); load(); }} /></Modal>
+          <span className="flex gap-4">{!isPsi && <button onClick={() => setJoinOpen(true)} className="underline min-h-[44px]">Conectar outro perfil</button>}<button onClick={() => sb.auth.signOut()} className="underline min-h-[44px]">Sair</button></span></>} />
+      <Modal open={joinOpen} onClose={() => setJoinOpen(false)} title="Conectar outro perfil"><JoinForm compact onJoined={() => { setJoinOpen(false); load(); }} /></Modal>
     </>
   );
 };

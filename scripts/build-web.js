@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, ".."), SRC = path.join(ROOT, "web/index.html")
 process.chdir(ROOT);
 const VERSION = "v" + require(path.join(ROOT, "package.json")).version + "-" + Date.now().toString(36);
 fs.rmSync(OUT, { recursive: true, force: true });
-for (const d of ["", "js", "css", "fonts", "icons"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const d of ["", "js", "css", "fonts", "icons", "personagens"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
 const html = fs.readFileSync(SRC, "utf8");
 const jsx = html.split('data-presets="react">')[1].split("</script>")[0];
@@ -31,18 +31,22 @@ fs.copyFileSync("node_modules/lucide-react/dist/umd/lucide-react.min.js", `${OUT
 fs.copyFileSync("node_modules/@supabase/supabase-js/dist/umd/supabase.js", `${OUT}/js/supabase.js`);
 for (const f of fs.readdirSync("node_modules/@supabase/supabase-js/dist/umd")) if (f.endsWith(".js") && f !== "supabase.js") fs.copyFileSync(`node_modules/@supabase/supabase-js/dist/umd/${f}`, `${OUT}/js/${f}`);
 fs.copyFileSync(path.join(ROOT, "web/config.js"), `${OUT}/js/config.js`);
+fs.copyFileSync("node_modules/@google/model-viewer/dist/model-viewer-umd.min.js", `${OUT}/js/model-viewer.min.js`);
+
+// 3b) personagens 3D (.glb + imagens)
+for (const f of fs.readdirSync(path.join(ROOT, "web/personagens"))) fs.copyFileSync(path.join(ROOT, "web/personagens", f), `${OUT}/personagens/${f}`);
 
 // 4) ícones (gerados uma vez em assets/pwa — ver scripts/make-icons.sh)
 for (const f of fs.readdirSync(path.join(ROOT, "assets/pwa"))) fs.copyFileSync(path.join(ROOT, "assets/pwa", f), `${OUT}/icons/${f}`);
 
 // 5) manifest
 fs.writeFileSync(`${OUT}/manifest.webmanifest`, JSON.stringify({
-  name: "Missões Florescer", short_name: "Missões", description: "Missões de casa da terapia: a criança joga, os pais acompanham e a psicóloga vê a evolução.",
+  name: "Missões Florescer", short_name: "Missões", description: "Missões de casa da terapia para adolescentes: o jovem joga com o seu personagem 3D, a psicóloga acompanha e decide se a família participa.",
   lang: "pt-BR", start_url: "./", scope: "./", display: "standalone", orientation: "portrait",
-  background_color: "#7B5CF5", theme_color: "#7B5CF5", categories: ["health", "education", "kids"],
+  background_color: "#7B5CF5", theme_color: "#7B5CF5", categories: ["health", "education", "lifestyle"],
   icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }],
-  shortcuts: [{ name: "Criança", url: "./#crianca" }, { name: "Pais", url: "./#pais" }, { name: "Psicóloga", url: "./#psi" }],
+  shortcuts: [{ name: "Jovem", url: "./#crianca" }, { name: "Pais", url: "./#pais" }, { name: "Psicóloga", url: "./#psi" }],
 }, null, 2));
 
 // 7) index.html
@@ -72,6 +76,7 @@ ${meta}
 <script>window.react = window.React;</script>
 <script src="js/lucide-react.min.js"></script>
 <script src="js/supabase.js"></script>
+<script src="js/model-viewer.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script>

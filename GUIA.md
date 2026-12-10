@@ -21,6 +21,10 @@ tudo é feito no navegador (Supabase e GitHub) e o GitHub gera o app sozinho.
 2. Abra [`supabase/schema.sql`](supabase/schema.sql) aqui no GitHub, botão **Copy raw file**, cole no Supabase.
 3. **Run**. Deve aparecer *Success. No rows returned*.
 
+> **Já tinha o banco criado antes da versão para adolescentes?** Rode só o trecho final do arquivo,
+> a partir de `-- ===== Adolescentes: personagens 3D, cenários, visão dos pais e diário =====`.
+> Ele cria o diário privado, a chave "Visão dos pais" e a troca de personagem/cenário.
+
 ## 3. E-mails de confirmação (código de 6 dígitos)
 
 O app não usa links de site: a pessoa digita um **código** que chega no e-mail.
@@ -54,7 +58,7 @@ O app não usa links de site: a pessoa digita um **código** que chega no e-mail
 1. No celular, abra o link:
    <https://github.com/marianadalapicola-web/miss-es-florescer-/releases/latest/download/missoes-florescer.apk>
 2. O Android vai pedir para **permitir instalar apps desta fonte** (navegador/Arquivos) → permitir.
-3. Toque em **Instalar**. O ícone da Pipoca aparece na tela inicial.
+3. Toque em **Instalar**. O ícone com o personagem aparece na tela inicial.
 
 Atualizações: basta baixar e instalar o APK novo por cima (os dados ficam no Supabase).
 
@@ -71,17 +75,28 @@ Atualizações: basta baixar e instalar o APK novo por cima (os dados ficam no S
 
 ## 7. Pacientes e famílias
 
-1. **Cadastrar paciente** (nome, idade, responsável e avatar).
+1. **Cadastrar paciente** (nome, idade, responsável, personagem inicial e se a **visão dos pais** fica ligada).
 2. **Copiar convite** → cole no WhatsApp da família. A mensagem já leva o link do app e o código.
 3. A família instala o app, cria a conta, aceita o termo e digita o código.
-   Pais e criança usam a mesma conta (abas **Criança** e **Pais**).
-4. Crie as missões em **Nova missão**. Tudo o que a família marca aparece para você em segundos.
+   Jovem e família usam a mesma conta (abas **Jovem** e **Pais**). Se a psicóloga desligar a
+   **Visão dos pais** no cartão do paciente, a aba **Pais** some.
+4. Crie as missões em **Nova missão**. Tudo o que o jovem marca aparece para você em segundos.
+5. O **Diário** que o jovem escreve aparece só no seu painel. Nem a família nem o aparelho do jovem
+   conseguem ler de volta (regra no banco).
+
+## 8. Personagens 3D
+
+Os personagens ficam em `web/personagens/`. Cada um tem 3 arquivos: `personagem-N.glb` (o 3D),
+`personagem-N.png` (corpo inteiro) e `personagem-N-rosto.png` (rosto). Para trocar o nome que aparece
+no app, edite a lista `CHARACTERS` no começo do `web/index.html`. Para incluir um personagem novo,
+mande o `.glb` para o Claude: ele reduz o arquivo para o celular e gera as imagens.
 
 ---
 
 ## Segurança e LGPD
 
-- Cada família só vê as crianças às quais se conectou; a psicóloga só vê os próprios pacientes.
+- Cada família só vê os pacientes aos quais se conectou; a psicóloga só vê os próprios pacientes.
+- O diário do jovem só pode ser lido pela psicóloga dele.
 - Família não cria missões e não consegue enviar recado como "psicóloga". As regras ficam no banco.
 - Fotos em área privada, com links temporários.
 - Use um termo de consentimento dos responsáveis e, se tiver, coloque o link da política de privacidade

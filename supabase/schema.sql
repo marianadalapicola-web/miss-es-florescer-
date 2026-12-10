@@ -413,3 +413,42 @@ end $$;
 
 revoke execute on function public.admin_list_users(), public.admin_list_clinics(), public.admin_save_clinic(uuid, text), public.admin_delete_clinic(uuid), public.admin_set_clinic(uuid, uuid), public.admin_set_suspended(uuid, boolean), public.admin_transfer_patients(uuid, uuid) from public, anon;
 grant execute on function public.admin_list_users(), public.admin_list_clinics(), public.admin_save_clinic(uuid, text), public.admin_delete_clinic(uuid), public.admin_set_clinic(uuid, uuid), public.admin_set_suspended(uuid, boolean), public.admin_transfer_patients(uuid, uuid) to authenticated;
+
+-- ===== Adolescentes: personagens 3D, cenários, visão dos pais e diário =====
+-- A psicóloga decide, por paciente, se a família vê a aba "Pais".
+alter table public.patients add column if not exists parents_on boolean not null default true;
+grant update (name, age, guardian, look, parents_on) on public.patients to authenticated;
+
+-- O jovem (ou a família) escolhe o personagem e o cenário sem poder mexer no resto do cadastro.
+create or replace function public.set_patient_avatar(p uuid, ch text, sc text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.can_see_patient(p) then raise exception 'forbidden'; end if;
+  if ch is not null and ch !~ '^[a-z0-9-]{1,40}$' then raise exception 'personagem inválido'; end if;
+  if sc is not null and sc !~ '^[a-z0-9-]{1,40}$' then raise exception 'cenário inválido'; end if;
+  update patients set look = coalesce(look, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('character', ch, 'scene', sc)) where id = p;
+end $$;
+revoke execute on function public.set_patient_avatar(uuid, text, text) from public, anon;
+grant execute on function public.set_patient_avatar(uuid, text, text) to authenticated;
+
+-- Diário: o jovem escreve, só a psicóloga dele lê (nem a família nem o próprio aparelho veem de volta).
+create table if not exists public.diary (
+  id uuid primary key default gen_random_uuid(),
+  patient_id uuid not null references public.patients(id) on delete cascade,
+  author uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  mood text,
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists diary_patient_idx on public.diary (patient_id, created_at);
+alter table public.diary enable row level security;
+drop policy if exists "diario: psicologa le" on public.diary;
+create policy "diario: psicologa le" on public.diary for select using (public.owns_patient(patient_id));
+drop policy if exists "diario: jovem escreve" on public.diary;
+create policy "diario: jovem escreve" on public.diary for insert with check (author = auth.uid() and public.can_see_patient(patient_id) and not public.owns_patient(patient_id));
+
+do $$
+begin
+  execute 'alter publication supabase_realtime add table public.diary';
+exception when duplicate_object then null;
+end $$;
